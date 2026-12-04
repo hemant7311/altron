@@ -1,0 +1,13 @@
+# Altron - Autonomous Social Media Agent (JARVIS/Ultron Style)
+# Core Dependencies
+
+google-genai>=0.1.1
+python-dotenv>=1.0.0
+requests>=2.31.0
+schedule>=1.2.0
+pydantic>=2.0.0
+rich>=13.0.0
+
+# Voice & Audio (Optional for voice interface)
+pyttsx3>=2.90
+SpeechRecognition>=3.10.0
