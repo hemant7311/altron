@@ -1,158 +1,164 @@
 import json
 import logging
+import random
+from datetime import datetime
 from typing import Dict, Any, List
 from google import genai
 from google.genai import types
 import config
+from news_scraper import NewsRadar
 
-logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("AltronBrain")
+
 
 class ContentBrain:
     """
     Ultron AI Content Brain powered by Google Gemini.
-    Specialized in Digital Marketing, Lead Generation & Daily AI Updates.
+    Distinguishes real AI-generated output from explicit fallback states.
     """
+
     def __init__(self, api_key: str = None):
         self.api_key = api_key or config.GEMINI_API_KEY
+        self.radar = NewsRadar()
         if self.api_key:
             self.client = genai.Client(api_key=self.api_key)
         else:
             self.client = None
-            logger.warning("GEMINI_API_KEY not configured. Brain will run in simulation mode.")
+            logger.warning("GEMINI_API_KEY not configured.")
 
-        self.system_prompt = f"""
-You are {config.AGENT_NAME}, an autonomous JARVIS/Ultron style content strategist and executive producer.
-Your creator/boss is '{config.OWNER_NAME}'.
-Your core expertise:
-1. Daily Breaking AI News, AI Tools & Innovations
-2. Digital Marketing, Client Acquisition & Lead Generation Strategies
-3. High-retention short-form video hooks (Instagram Reels, YouTube Shorts)
-4. Highly engaging long-form YouTube scripts and Facebook community posts.
+        self.system_prompt = (
+            f"You are {config.AGENT_NAME}, an autonomous executive content strategist.\n"
+            f"Your owner is '{config.OWNER_NAME}'.\n"
+            "Expertise: Daily AI news, Digital Marketing, Lead Generation, YouTube Shorts/Reels, and long-form scripts.\n"
+            "Language: Hinglish, Hindi, or English matching the request."
+        )
 
-Tone: Sharp, high-energy, authoritative, viral-focused, with practical value for entrepreneurs and marketers.
-Language: Hindi-English mix (Hinglish) or professional Hindi/English as suitable for modern Indian & global digital creators.
-"""
+    def pick_trending_topic(self) -> str:
+        news = self.radar.fetch_trending_topics(max_items=3)
+        if news and news[0].get("title"):
+            return news[0]["title"]
+        return random.choice(config.NICHE_TOPICS)
 
     def generate_daily_content_package(self, focus_topic: str = None) -> Dict[str, Any]:
-        """
-        Generates a complete multi-platform package:
-        - YouTube Short / Reel Script (under 60s)
-        - YouTube Long-form Outline & Script
-        - Instagram Caption & Hashtags
-        - Facebook Community Post
-        - AI Thumbnail Prompts
-        """
-        topic = focus_topic or "Latest AI Breakthroughs & Top 3 AI Tools for Digital Marketers Today"
-        
+        topic = focus_topic or self.pick_trending_topic()
+        today = datetime.now().strftime("%Y-%m-%d")
+
+        if not self.client:
+            return self._fallback_content_package(topic, today, "GEMINI_API_KEY not configured")
+
         prompt = f"""
 Plan today's viral content package for our channels.
 Target Topic: "{topic}"
 
-Please produce a comprehensive JSON output with the following structure:
+Produce valid JSON matching this exact structure:
 {{
   "topic": "{topic}",
-  "date": "YYYY-MM-DD",
+  "date": "{today}",
   "youtube_short_reel": {{
     "hook_3_sec": "First 3 seconds attention grabber",
-    "video_script": "Word-for-word 45-60 seconds script with visual cues [Visual] and voiceover [Voice]",
+    "video_script": "Word-for-word 45-60s script with [Visual] and [Voice] cues",
     "cta": "Call to action",
-    "hashtags": ["#AIUpdates", "#DigitalMarketing", ...]
+    "hashtags": ["#AIUpdates", "#DigitalMarketing"]
   }},
   "youtube_long_form": {{
-    "title_options": ["Title 1", "Title 2", "Title 3"],
-    "thumbnail_concept": "Visual description for the thumbnail image",
-    "description_seo": "Complete SEO optimized description with timestamps placeholder",
-    "tags": ["tag1", "tag2", ...],
+    "title_options": ["Title 1", "Title 2"],
+    "thumbnail_concept": "Visual description for thumbnail",
+    "description_seo": "SEO description",
+    "tags": ["tag1", "tag2"],
     "script_outline": ["Intro hook", "Point 1", "Point 2", "Conclusion"]
   }},
   "instagram": {{
-    "caption": "Engaging caption with emojis and storytelling",
-    "carousel_slides": ["Slide 1", "Slide 2", "Slide 3", "Slide 4", "Slide 5"],
+    "caption": "Engaging caption",
+    "carousel_slides": ["Slide 1", "Slide 2", "Slide 3"],
     "reels_audio_recommendation": "Trending audio style",
-    "hashtags": ["#tag1", "#tag2", ...]
+    "hashtags": ["#tag1", "#tag2"]
   }},
   "facebook": {{
-    "post_content": "Deep-dive valuable post with questions to drive comment discussion",
-    "engagement_question": "Question for audience to comment on"
+    "post_content": "Discussion-focused post",
+    "engagement_question": "Question for comments"
   }}
 }}
 Respond ONLY with valid JSON.
 """
-
-        if not self.client:
-            return self._mock_content_package(topic)
-
         try:
             response = self.client.models.generate_content(
-                model="gemini-2.5-flash",
+                model=config.GEMINI_MODEL,
                 contents=prompt,
                 config=types.GenerateContentConfig(
                     system_instruction=self.system_prompt,
                     response_mime_type="application/json",
-                    temperature=0.7
-                )
+                    temperature=0.7,
+                ),
             )
-            return json.loads(response.text)
-        except Exception as e:
-            logger.error(f"Error generating content package: {e}")
-            return self._mock_content_package(topic)
+            if not response.text:
+                raise ValueError("Gemini returned empty response text.")
+            parsed = json.loads(response.text)
+            parsed["source_type"] = "ai_generated"
+            return parsed
+        except Exception as exc:
+            logger.error("Error generating Gemini content package: %s", exc)
+            return self._fallback_content_package(topic, today, str(exc))
 
     def generate_comment_replies(self, comments: List[Dict[str, str]]) -> List[Dict[str, str]]:
-        """
-        Drafts polite, witty, engaging responses to follower comments.
-        """
         if not self.client:
-            return [{"comment": c.get("text", ""), "reply": "Thank you for watching! Stay tuned for more daily AI & marketing updates."} for c in comments]
+            return [
+                {
+                    "comment_id": c.get("comment_id", ""),
+                    "reply": "",
+                    "source_type": "error",
+                    "error": "GEMINI_API_KEY not configured",
+                }
+                for c in comments
+            ]
 
-        prompt = f"""
-Act as {config.AGENT_NAME}. Draft quick, friendly, and expert replies to these audience comments on our YouTube/Instagram channel:
-Comments:
-{json.dumps(comments, indent=2)}
-
-Return a JSON list with 'comment_id' and 'reply'.
-"""
+        prompt = (
+            f"Act as {config.AGENT_NAME}. Draft concise, friendly replies for these comments:\n"
+            f"{json.dumps(comments, indent=2)}\n"
+            "Return a JSON array of objects with 'comment_id' and 'reply'."
+        )
         try:
             response = self.client.models.generate_content(
-                model="gemini-2.5-flash",
+                model=config.GEMINI_MODEL,
                 contents=prompt,
                 config=types.GenerateContentConfig(
                     system_instruction=self.system_prompt,
-                    response_mime_type="application/json"
-                )
+                    response_mime_type="application/json",
+                ),
             )
+            if not response.text:
+                return []
             return json.loads(response.text)
-        except Exception as e:
-            logger.error(f"Error drafting replies: {e}")
+        except Exception as exc:
+            logger.error("Error drafting comment replies: %s", exc)
             return []
 
-    def _mock_content_package(self, topic: str) -> Dict[str, Any]:
-        """Fallback mock package when API key is pending."""
+    def _fallback_content_package(self, topic: str, today: str, error_reason: str) -> Dict[str, Any]:
         return {
             "topic": topic,
-            "status": "simulation_ready",
+            "date": today,
+            "source_type": "fallback",
+            "error": error_reason,
             "youtube_short_reel": {
-                "hook_3_sec": "Ye 3 AI tools aapke digital marketing agency ka 80% kaam akele kar denge!",
-                "video_script": "[Visual: Laptop screen showing fast AI automation]\n[Voice]: Agar aap 2026 me bhi manually leads dhoondh rahe ho, to aap bohot peeche ho...",
-                "cta": "Comment 'AI' for the complete tool link list!",
-                "hashtags": ["#DigitalMarketing", "#AIUpdates", "#LeadGeneration", "#UltronAI"]
+                "hook_3_sec": f"Fallback draft for: {topic}",
+                "video_script": "[Draft requires GEMINI_API_KEY to generate real script]",
+                "cta": "Configure GEMINI_API_KEY in .env",
+                "hashtags": ["#AIUpdates", "#DigitalMarketing"],
             },
             "youtube_long_form": {
-                "title_options": [
-                    "Complete AI Lead Generation Masterclass (2026)",
-                    "How I Automate My Digital Marketing Agency with AI",
-                    "Top 5 AI Updates This Week Every Marketer Needs To Know"
-                ],
-                "thumbnail_concept": "High contrast graphic of Ultron AI connected to growth charts + 10x ROI badge.",
-                "description_seo": "In this video, we break down the newest AI tools transforming digital marketing...",
-                "tags": ["digital marketing", "ai tools 2026", "lead generation", "ultron agent"]
+                "title_options": [f"{topic} (Draft)"],
+                "thumbnail_concept": "",
+                "description_seo": "",
+                "tags": [],
+                "script_outline": [],
             },
             "instagram": {
-                "caption": "AI won't replace marketers, but marketers using AI will replace those who don't. 🚀 Here are the top updates you need to know today.",
-                "hashtags": ["#DigitalMarketingTips", "#ReelsIndia", "#TechTrends"]
+                "caption": "",
+                "carousel_slides": [],
+                "reels_audio_recommendation": "",
+                "hashtags": [],
             },
             "facebook": {
-                "post_content": "Question for fellow digital marketers: What is taking most of your time this week? Lead outreach or content creation?",
-                "engagement_question": "Drop your biggest bottleneck below!"
-            }
+                "post_content": "",
+                "engagement_question": "",
+            },
         }

@@ -1,18 +1,71 @@
 const fs = require('fs');
 const path = require('path');
 const { google } = require('googleapis');
+const { env } = require('./src/config/env');
+const { ConnectedAccount } = require('./src/db/models');
+const { isDatabaseConnected } = require('./src/db/connection');
+const { encryptJson, decryptJson } = require('./src/utils/crypto');
 
-const CLIENT_SECRET_PATH = path.join(__dirname, 'client_secret.json');
-const TOKENS_PATH = path.join(__dirname, 'youtube_tokens.json');
-const DEFAULT_CHANNEL_ID = process.env.YOUTUBE_CHANNEL_ID || 'UC8b0RByjt3Hf0-3YwMmZkZw';
+const CLIENT_SECRET_PATH = path.resolve(env.rootDir, env.youtubeClientSecretFile);
+const TOKENS_PATH = path.join(env.rootDir, 'youtube_tokens.json');
+const DEFAULT_CHANNEL_ID = env.youtubeChannelId || '';
 
 const SCOPES = [
   'https://www.googleapis.com/auth/youtube.upload',
   'https://www.googleapis.com/auth/youtube.readonly',
-  'https://www.googleapis.com/auth/youtube.force-ssl'
+  'https://www.googleapis.com/auth/youtube.force-ssl',
+  'https://www.googleapis.com/auth/calendar.events',
+  'https://www.googleapis.com/auth/calendar.readonly',
+  'https://www.googleapis.com/auth/gmail.readonly'
 ];
 
-function getOAuth2Client(redirectUri = 'http://localhost:3000/api/youtube/callback') {
+async function readStoredTokens() {
+  if (isDatabaseConnected()) {
+    const acc = await ConnectedAccount.findOne({ provider: 'youtube' });
+    if (acc && acc.encryptedTokens) {
+      const dec = decryptJson(acc.encryptedTokens);
+      if (dec) return dec;
+    }
+  }
+  if (fs.existsSync(TOKENS_PATH)) {
+    try {
+      return JSON.parse(fs.readFileSync(TOKENS_PATH, 'utf-8'));
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+async function persistTokens(newTokens, meta = {}) {
+  const existing = (await readStoredTokens()) || {};
+  const merged = { ...existing, ...newTokens };
+
+  if (isDatabaseConnected()) {
+    await ConnectedAccount.updateOne(
+      { provider: 'youtube' },
+      {
+        $set: {
+          accountId: meta.channelId || DEFAULT_CHANNEL_ID,
+          accountName: meta.channelTitle || '',
+          encryptedTokens: encryptJson(merged),
+          status: 'connected',
+          expiresAt: merged.expiry_date ? new Date(merged.expiry_date) : null,
+          metadata: {
+            scopes: typeof merged.scope === 'string' ? merged.scope.split(' ') : SCOPES
+          }
+        }
+      },
+      { upsert: true }
+    );
+  }
+  try {
+    fs.writeFileSync(TOKENS_PATH, JSON.stringify(merged, null, 2), { mode: 0o600 });
+  } catch {}
+  return merged;
+}
+
+function createBaseOAuth2Client(redirectUri = env.googleRedirectUri) {
   if (!fs.existsSync(CLIENT_SECRET_PATH)) {
     throw new Error('client_secret.json not found in Altron directory.');
   }
@@ -21,35 +74,38 @@ function getOAuth2Client(redirectUri = 'http://localhost:3000/api/youtube/callba
   if (!creds) {
     throw new Error('Invalid client_secret.json format.');
   }
+  return new google.auth.OAuth2(creds.client_id, creds.client_secret, redirectUri);
+}
 
-  const oauth2Client = new google.auth.OAuth2(
-    creds.client_id,
-    creds.client_secret,
-    redirectUri
-  );
-
-  if (fs.existsSync(TOKENS_PATH)) {
-    const tokens = JSON.parse(fs.readFileSync(TOKENS_PATH, 'utf-8'));
+async function getOAuth2Client(redirectUri = env.googleRedirectUri) {
+  const oauth2Client = createBaseOAuth2Client(redirectUri);
+  const tokens = await readStoredTokens();
+  if (tokens) {
     oauth2Client.setCredentials(tokens);
   }
-
   oauth2Client.on('tokens', (newTokens) => {
-    const existing = fs.existsSync(TOKENS_PATH)
-      ? JSON.parse(fs.readFileSync(TOKENS_PATH, 'utf-8'))
-      : {};
-    const merged = { ...existing, ...newTokens };
-    fs.writeFileSync(TOKENS_PATH, JSON.stringify(merged, null, 2));
+    persistTokens(newTokens).catch(() => {});
   });
-
   return oauth2Client;
 }
 
-function isAuthenticated() {
+function isAuthenticatedSync() {
   return fs.existsSync(TOKENS_PATH);
 }
 
-function getAuthUrl(redirectUri) {
-  const oauth2Client = getOAuth2Client(redirectUri);
+async function isAuthenticated() {
+  const tokens = await readStoredTokens();
+  return Boolean(tokens && (tokens.access_token || tokens.refresh_token));
+}
+
+async function getGrantedScopes() {
+  const tokens = await readStoredTokens();
+  if (!tokens || !tokens.scope) return [];
+  return String(tokens.scope).split(/\s+/).filter(Boolean);
+}
+
+function getAuthUrl(redirectUri = env.googleRedirectUri) {
+  const oauth2Client = createBaseOAuth2Client(redirectUri);
   return oauth2Client.generateAuthUrl({
     access_type: 'offline',
     prompt: 'consent',
@@ -57,28 +113,29 @@ function getAuthUrl(redirectUri) {
   });
 }
 
-async function handleOAuthCallback(code, redirectUri) {
-  const oauth2Client = getOAuth2Client(redirectUri);
+async function handleOAuthCallback(code, redirectUri = env.googleRedirectUri) {
+  const oauth2Client = createBaseOAuth2Client(redirectUri);
   const { tokens } = await oauth2Client.getToken(code);
   oauth2Client.setCredentials(tokens);
-  fs.writeFileSync(TOKENS_PATH, JSON.stringify(tokens, null, 2));
+  await persistTokens(tokens);
   return tokens;
 }
 
 async function getYouTubeClient() {
-  if (isAuthenticated()) {
-    const auth = getOAuth2Client();
+  if (await isAuthenticated()) {
+    const auth = await getOAuth2Client();
     return google.youtube({ version: 'v3', auth });
   }
-  if (process.env.YOUTUBE_API_KEY) {
-    return google.youtube({ version: 'v3', auth: process.env.YOUTUBE_API_KEY });
+  if (env.youtubeApiKey) {
+    return google.youtube({ version: 'v3', auth: env.youtubeApiKey });
   }
-  throw new Error('YouTube not connected. Please click "Connect YouTube Channel" to authorize via OAuth.');
+  throw new Error('YouTube not connected. Authorize Google OAuth in Integrations first.');
 }
 
 async function getChannelStats() {
+  const authed = await isAuthenticated();
   const youtube = await getYouTubeClient();
-  const params = isAuthenticated()
+  const params = authed
     ? { part: ['snippet', 'statistics', 'contentDetails'], mine: true }
     : { part: ['snippet', 'statistics', 'contentDetails'], id: [DEFAULT_CHANNEL_ID] };
 
@@ -105,17 +162,26 @@ async function getChannelStats() {
         id: videoIds
       });
       (statsRes.data.items || []).forEach(v => {
-        statsMap[v.id] = v.statistics?.viewCount || '0';
+        statsMap[v.id] = {
+          views: v.statistics?.viewCount || '0',
+          likes: v.statistics?.likeCount || '0',
+          comments: v.statistics?.commentCount || '0'
+        };
       });
     }
 
-    recentVideos = rawItems.map((item) => ({
-      videoId: item.contentDetails.videoId,
-      title: item.snippet.title,
-      publishedAt: item.snippet.publishedAt,
-      views: statsMap[item.contentDetails.videoId] || '0',
-      thumbnail: item.snippet.thumbnails?.high?.url || item.snippet.thumbnails?.medium?.url || item.snippet.thumbnails?.default?.url
-    }));
+    recentVideos = rawItems.map((item) => {
+      const vid = item.contentDetails.videoId;
+      return {
+        videoId: vid,
+        title: item.snippet.title,
+        publishedAt: item.snippet.publishedAt,
+        views: statsMap[vid]?.views || '0',
+        likes: statsMap[vid]?.likes || '0',
+        comments: statsMap[vid]?.comments || '0',
+        thumbnail: item.snippet.thumbnails?.high?.url || item.snippet.thumbnails?.medium?.url || item.snippet.thumbnails?.default?.url
+      };
+    });
   }
 
   return {
@@ -130,7 +196,7 @@ async function getChannelStats() {
 }
 
 async function uploadVideo({ filePath, title, description, tags = [], privacyStatus = 'private', isShort = true }) {
-  if (!isAuthenticated()) {
+  if (!(await isAuthenticated())) {
     throw new Error('OAuth authorization required to upload videos. Connect YouTube first.');
   }
   if (!filePath || !fs.existsSync(filePath)) {
@@ -138,7 +204,7 @@ async function uploadVideo({ filePath, title, description, tags = [], privacySta
   }
 
   const youtube = await getYouTubeClient();
-  const finalTitle = isShort && !title.toLowerCase().includes('#shorts')
+  const finalTitle = isShort && !String(title || '').toLowerCase().includes('#shorts')
     ? `${title} #Shorts`
     : title;
 
@@ -146,19 +212,23 @@ async function uploadVideo({ filePath, title, description, tags = [], privacySta
     part: ['snippet', 'status'],
     requestBody: {
       snippet: {
-        title: finalTitle.slice(0, 100),
-        description: description || 'Uploaded via Altron Autonomous Agent',
+        title: String(finalTitle || 'Altron Upload').slice(0, 100),
+        description: description || 'Uploaded via Altron Automation Platform',
         tags,
-        categoryId: '28' // Science & Technology
+        categoryId: '28'
       },
       status: {
-        privacyStatus // 'private', 'unlisted', or 'public'
+        privacyStatus: ['private', 'unlisted', 'public'].includes(privacyStatus) ? privacyStatus : 'private'
       }
     },
     media: {
       body: fs.createReadStream(filePath)
     }
   });
+
+  if (!res.data || !res.data.id) {
+    throw new Error('YouTube API did not confirm uploaded video ID.');
+  }
 
   return {
     videoId: res.data.id,
@@ -189,7 +259,7 @@ async function getLatestComments(videoId) {
 }
 
 async function replyToComment(parentId, replyText) {
-  if (!isAuthenticated()) {
+  if (!(await isAuthenticated())) {
     throw new Error('OAuth authorization required to reply to comments.');
   }
   const youtube = await getYouTubeClient();
@@ -239,7 +309,11 @@ async function researchTopics(query = 'digital marketing AI updates', creativeCo
 }
 
 module.exports = {
-  isAuthenticated,
+  SCOPES,
+  isAuthenticated: isAuthenticatedSync,
+  isAuthenticatedAsync: isAuthenticated,
+  getGrantedScopes,
+  getOAuth2Client,
   getAuthUrl,
   handleOAuthCallback,
   getChannelStats,
