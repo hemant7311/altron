@@ -1,0 +1,8 @@
+*
+!Dockerfile
+!web/
+!web/requirements.txt
+!web/altron_web/
+!web/altron_web/**
+**/__pycache__/
+**/*.pyc
