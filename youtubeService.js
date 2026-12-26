@@ -3,7 +3,7 @@ const path = require('path');
 const { google } = require('googleapis');
 
 const CLIENT_SECRET_PATH = path.join(__dirname, 'client_secret.json');
-const TOKENS_PATH = path.join(__dirname, 'youtube_tokens.json');
+const TOKENS_PATH = require('./runtimePaths').dataFile('youtube_tokens.json');
 const DEFAULT_CHANNEL_ID = process.env.YOUTUBE_CHANNEL_ID || 'UC8b0RByjt3Hf0-3YwMmZkZw';
 
 const SCOPES = [
@@ -38,7 +38,8 @@ function getOAuth2Client(redirectUri = 'http://localhost:3000/api/youtube/callba
       ? JSON.parse(fs.readFileSync(TOKENS_PATH, 'utf-8'))
       : {};
     const merged = { ...existing, ...newTokens };
-    fs.writeFileSync(TOKENS_PATH, JSON.stringify(merged, null, 2));
+    fs.mkdirSync(path.dirname(TOKENS_PATH), { recursive: true, mode: 0o700 });
+    fs.writeFileSync(TOKENS_PATH, JSON.stringify(merged, null, 2), { mode: 0o600 });
   });
 
   return oauth2Client;
@@ -61,7 +62,8 @@ async function handleOAuthCallback(code, redirectUri) {
   const oauth2Client = getOAuth2Client(redirectUri);
   const { tokens } = await oauth2Client.getToken(code);
   oauth2Client.setCredentials(tokens);
-  fs.writeFileSync(TOKENS_PATH, JSON.stringify(tokens, null, 2));
+  fs.mkdirSync(path.dirname(TOKENS_PATH), { recursive: true, mode: 0o700 });
+    fs.writeFileSync(TOKENS_PATH, JSON.stringify(tokens, null, 2), { mode: 0o600 });
   return tokens;
 }
 

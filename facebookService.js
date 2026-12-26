@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const META_TOKENS_PATH = path.join(__dirname, 'meta_tokens.json');
+const META_TOKENS_PATH = require('./runtimePaths').dataFile('meta_tokens.json');
 const GRAPH_API = 'https://graph.facebook.com/v21.0';
 const GRAPH_VIDEO_API = 'https://graph-video.facebook.com/v21.0';
 
@@ -23,7 +23,8 @@ function loadSavedMeta() {
 function saveMeta(data) {
   const existing = loadSavedMeta();
   const merged = { ...existing, ...data, updatedAt: new Date().toISOString() };
-  fs.writeFileSync(META_TOKENS_PATH, JSON.stringify(merged, null, 2));
+  fs.mkdirSync(path.dirname(META_TOKENS_PATH), { recursive: true, mode: 0o700 });
+    fs.writeFileSync(META_TOKENS_PATH, JSON.stringify(merged, null, 2), { mode: 0o600 });
   return merged;
 }
 

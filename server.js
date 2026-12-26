@@ -10,7 +10,7 @@ const elevenLabsService = require('./elevenLabsService');
 const stockVideoService = require('./stockVideoService');
 const hindiDubbingService = require('./hindiDubbingService');
 
-const uploadDir = path.join(__dirname, 'uploads');
+const { uploadDir, dataFile, resolveUpload } = require('./runtimePaths');
 if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
 
 const storage = multer.diskStorage({
@@ -29,15 +29,15 @@ const PORT = process.env.PORT || 3000;
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ limit: '50mb', extended: true }));
 app.use(express.static(path.join(__dirname, 'public')));
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+app.use('/uploads', express.static(uploadDir));
 
 // Storage paths
 const DB_DIR = __dirname;
 const PROFILE_FILE = path.join(DB_DIR, 'applicant_profile.json');
-const JOBS_FILE = path.join(DB_DIR, 'auto_applied_jobs.json');
-const CALENDAR_FILE = path.join(DB_DIR, 'scheduled_interviews.json');
-const CONTENT_FILE = path.join(DB_DIR, 'generated_content.json');
-const POST_QUEUE_FILE = path.join(DB_DIR, 'post_distribution_queue.json');
+const JOBS_FILE = dataFile('auto_applied_jobs.json', true);
+const CALENDAR_FILE = dataFile('scheduled_interviews.json', true);
+const CONTENT_FILE = dataFile('generated_content.json', true);
+const POST_QUEUE_FILE = dataFile('post_distribution_queue.json', true);
 
 // Ensure files exist
 [JOBS_FILE, CALENDAR_FILE, CONTENT_FILE, POST_QUEUE_FILE].forEach(f => {
@@ -76,7 +76,7 @@ app.post('/api/media/upload', upload.single('media'), (req, res) => {
     try {
       const base64Data = req.body.mediaBase64.replace(/^data:([A-Za-z-+/]+);base64,/, '');
       const uniqueName = `${Date.now()}_${req.body.fileName.replace(/\s+/g, '_')}`;
-      const fullPath = path.join(__dirname, 'uploads', uniqueName);
+      const fullPath = path.join(uploadDir, uniqueName);
       fs.writeFileSync(fullPath, Buffer.from(base64Data, 'base64'));
       savedFilePath = `/uploads/${uniqueName}`;
     } catch (err) {
@@ -313,12 +313,12 @@ app.get('/api/youtube/channel', async (req, res) => {
 app.post('/api/youtube/upload', upload.single('video'), async (req, res) => {
   try {
     const { title, description, tags, privacyStatus, isShort, mediaBase64, fileName, uploadedPath } = req.body;
-    let targetFile = req.file ? req.file.path : (uploadedPath ? path.join(__dirname, uploadedPath.replace(/^\//, '')) : null);
+    let targetFile = req.file ? req.file.path : (uploadedPath ? resolveUpload(uploadedPath) : null);
 
     if (!targetFile && mediaBase64 && fileName) {
       const base64Data = mediaBase64.replace(/^data:([A-Za-z-+/0-9]+);base64,/, '');
       const uniqueName = `yt_${Date.now()}_${fileName.replace(/\s+/g, '_')}`;
-      targetFile = path.join(__dirname, 'uploads', uniqueName);
+      targetFile = path.join(uploadDir, uniqueName);
       fs.writeFileSync(targetFile, Buffer.from(base64Data, 'base64'));
     }
 
