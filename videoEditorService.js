@@ -46,7 +46,7 @@ function downloadVideoWithYtDlp(videoUrl, outputDir, { startTime = 0, duration =
   });
 }
 
-const EDITED_DIR = path.join(__dirname, 'uploads', 'edited');
+const EDITED_DIR = path.join(require('./runtimePaths').uploadDir, 'edited');
 if (!fs.existsSync(EDITED_DIR)) {
   fs.mkdirSync(EDITED_DIR, { recursive: true });
 }

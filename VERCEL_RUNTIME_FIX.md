@@ -1,0 +1,3 @@
+# Legacy Vercel runtime hotfix
+This patch does not deploy the V27 Python app under web/. Vercel temporary files, JSON updates and OAuth tokens are instance-local and can disappear on cold starts or redeployments. Do not rely on them for durable storage or production OAuth. Use a persistent database, encrypted token store and object storage before enabling real automation. Existing bundled JSON is copied on first use. Local execution retains existing paths.
+Run `node --test tests/runtimePaths.test.js` and `node --check server.js` before deployment. Verify preview startup and logs. Owner authentication remains a separate required security fix.

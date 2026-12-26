@@ -6,7 +6,7 @@ const { EdgeTTS } = require('node-edge-tts');
 
 ffmpeg.setFfmpegPath(ffmpegPath);
 
-const DUBS_DIR = path.join(__dirname, 'uploads', 'dubs');
+const DUBS_DIR = path.join(require('./runtimePaths').uploadDir, 'dubs');
 if (!fs.existsSync(DUBS_DIR)) {
   fs.mkdirSync(DUBS_DIR, { recursive: true });
 }
