@@ -1,0 +1,28 @@
+name: Vercel EROFS regression
+on:
+  push:
+    branches: [fix/vercel-erofs]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [20, 22]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Syntax checks
+        run: |
+          for file in server.js runtimePaths.js videoEditorService.js hindiDubbingService.js youtubeService.js facebookService.js; do
+            node --check "$file" || exit 1
+          done
+      - name: Local regression tests
+        run: node --test tests/runtimePaths.test.js
+      - name: Vercel environment regression tests
+        run: VERCEL=1 node --test tests/runtimePaths.test.js
