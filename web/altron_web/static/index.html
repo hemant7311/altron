@@ -1,0 +1,295 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b1020"><title>ALTRON Control Center</title><link rel="stylesheet" href="/ui.css"></head>
+<body><a href="#main-content" class="skip-link">Skip to main content</a><div id="auth" class="auth-wrap"><section class="auth-card"><div class="brand"><span class="brand-mark">A</span><div><b>ALTRON</b><small>PRIVATE CONTROL CENTER</small></div></div><div id="auth-message" class="hint">Sign in to view real activity and manage approvals.</div><form id="auth-form"><label>Email<input name="email" type="email" autocomplete="username" required></label><label>Password<input name="password" type="password" autocomplete="current-password" required minlength="12"></label><label id="setup-token-wrap" hidden>First-run setup token<input name="setup_token" type="password" autocomplete="off"></label><button id="auth-submit" class="primary" type="submit">Secure sign in</button></form><p id="auth-error" class="error" role="alert"></p></section></div>
+<div id="workspace" class="shell" hidden>
+<div class="mobile-backdrop" id="nav-backdrop" hidden></div>
+<aside class="sidebar" id="app-sidebar" aria-label="Main workspace">
+<div class="sidebar-head"><div class="brand"><span class="brand-mark" aria-hidden="true">A</span><div><b>ALTRON</b><small>CONTROL CENTER</small></div></div><button type="button" id="nav-close" class="nav-close outline" aria-label="Close navigation">✕</button></div>
+<div class="nav-search-wrap"><label for="nav-search" class="visually-hidden">Find a workspace module</label><span aria-hidden="true">⌕</span><input type="search" id="nav-search" placeholder="Find a module…" autocomplete="off" aria-controls="sidebar-nav"><kbd>Ctrl K</kbd></div>
+<div id="nav-empty" role="status" hidden>No matching modules.</div>
+<nav id="sidebar-nav" aria-label="Workspace modules">
+  <div class="nav-section"><div class="nav-group-label">WORKSPACE</div>
+    <button type="button" data-view="overview" class="nav-btn active"><span class="nav-icon" aria-hidden="true">◈</span><span>Overview</span></button>
+    <button type="button" data-view="jobs" class="nav-btn"><span class="nav-icon" aria-hidden="true">▣</span><span>Job Hunter</span></button>
+    <button type="button" data-view="approvals" class="nav-btn"><span class="nav-icon" aria-hidden="true">◇</span><span>Approvals</span></button>
+    <button type="button" data-view="tasks" class="nav-btn"><span class="nav-icon" aria-hidden="true">☷</span><span>Task Queue</span></button>
+  </div>
+  <div class="nav-section"><div class="nav-group-label">CONTENT & RESEARCH</div>
+    <button type="button" data-view="research" class="nav-btn"><span class="nav-icon" aria-hidden="true">◉</span><span>Research Studio</span></button>
+    <button type="button" data-view="drafts" class="nav-btn"><span class="nav-icon" aria-hidden="true">▤</span><span>Content Studio</span></button>
+    <button type="button" data-view="video" class="nav-btn"><span class="nav-icon" aria-hidden="true">▷</span><span>Video Publishing</span></button>
+  </div>
+  <div class="nav-section"><div class="nav-group-label">PRODUCTION</div>
+    <button type="button" data-view="editor" class="nav-btn"><span class="nav-icon" aria-hidden="true">◧</span><span>Video Editor</span></button>
+    <button type="button" data-view="dubbing" class="nav-btn"><span class="nav-icon" aria-hidden="true">◈</span><span>Dubbing Studio</span></button>
+    <button type="button" data-view="speech" class="nav-btn"><span class="nav-icon" aria-hidden="true">◷</span><span>Speech & Translation</span></button>
+    <button type="button" data-view="design" class="nav-btn"><span class="nav-icon" aria-hidden="true">✦</span><span>Design Studio</span></button>
+  </div>
+  <div class="nav-section"><div class="nav-group-label">COMMUNICATIONS</div>
+    <button type="button" data-view="communications" class="nav-btn"><span class="nav-icon" aria-hidden="true">✉</span><span>Communications</span></button>
+    <button type="button" data-view="interviews" class="nav-btn"><span class="nav-icon" aria-hidden="true">▦</span><span>Interviews</span></button>
+    <button type="button" data-view="notifications" class="nav-btn"><span class="nav-icon" aria-hidden="true">♢</span><span>Notifications</span> <small class="notif-badge" id="notification-unread" aria-label="Unread notifications">0</small></button>
+    <button type="button" data-view="voice" class="nav-btn"><span class="nav-icon" aria-hidden="true">◉</span><span>Voice Assistant</span></button>
+  </div>
+  <div class="nav-section"><div class="nav-group-label">SYSTEM</div>
+    <button type="button" data-view="modules" class="nav-btn"><span class="nav-icon" aria-hidden="true">⚙</span><span>Modules & Health</span></button>
+    <button type="button" data-view="security" class="nav-btn"><span class="nav-icon" aria-hidden="true">♙</span><span>Security</span></button>
+  </div>
+</nav>
+<div class="side-footer"><div class="status-dot"></div> Local development mode <small>No external actions automatically sent</small></div></aside>
+<main class="main" id="main-content" tabindex="-1"><header class="topbar">
+<div class="topbar-left"><button id="nav-open" class="nav-open outline" type="button" aria-label="Open navigation" aria-controls="app-sidebar" aria-expanded="false">☰</button><div class="breadcrumbs">ALTRON <span class="crumb-divider">/</span> <span id="breadcrumb">Overview</span></div></div>
+<div class="top-right"><span id="ui-progress" role="status" aria-live="polite" class="ui-progress" hidden>Loading module…</span><span id="user-email"></span><button id="logout" class="outline">Log out</button></div></header><div class="main-body"><div class="page-heading"><div><div class="eyebrow">PERSONAL AUTONOMOUS WORKSPACE</div><h1 id="page-title">Command overview</h1><p id="page-subtitle">Verified data only. No invented job submissions or publishing stats.</p></div><span class="live-pill"><span class="status-dot"></span> Private local dashboard</span></div><div id="alert" role="status" aria-live="polite" aria-atomic="true"></div><section id="overview" class="view"><div class="metrics"><article class="metric"><span>Verified job submissions</span><strong id="metric-jobs">0</strong><small>Provider receipts only</small></article><article class="metric"><span>Pending approvals</span><strong id="metric-approvals">0</strong><small>Manual review required</small></article><article class="metric"><span>Content drafts</span><strong id="metric-drafts">0</strong><small>Not published</small></article><article class="metric"><span>Verified published posts</span><strong id="metric-posts">0</strong><small>Publishing not connected</small></article></div><div class="panels"><article class="panel"><div class="panel-top"><h2>Operation readiness</h2><span class="pill amber">Integration pending</span></div><div class="readiness"><div><span>Secure admin panel</span><b>Available locally</b></div><div><span>Real job provider API</span><b>Not connected</b></div><div><span>Social publishing API</span><b>Not connected</b></div><div><span>24/7 hosted worker</span><b>Not deployed</b></div></div></article><article class="panel"><div class="panel-top"><h2>Next actions</h2></div><p>Connect authorized providers, verify account access, then test job submission and publishing using real provider confirmations.</p><p class="muted">A locally approved action does not send messages or confirm bookings automatically.</p><button class="outline quick-nav" data-go="modules">See module status →</button></article></div></section>
+<section id="jobs" class="view" hidden>
+<div class="application-summary" role="status"><strong>Application review</strong><span id="application-review-summary">Loading draft statuses...</span><small>Owner-reported activity is not a verified provider submission.</small></div>
+<article class="panel"><div class="panel-top"><h2>Public employer job feeds</h2><span class="pill amber">Discovery only · no auto-apply</span></div>
+<p class="muted">Sync publicly published jobs from an employer's Greenhouse or Lever board. The feed is a direct provider source, not independent company verification.</p>
+<form id="job-feed-form" class="vertical-form"><label>Public ATS<select name="provider"><option>Greenhouse</option><option>Lever</option></select></label><label>Employer board token<input name="board" required maxlength="80" placeholder="employer-board-token" pattern="[A-Za-z0-9_-]+"></label><button class="primary" type="submit">Sync public jobs</button></form><div id="discovered-jobs-list" class="stack"></div></article><div class="panels"><article class="panel"><h2>Saved job leads — unverified</h2><p class="muted">Add a real job URL for manual review. No platform access or submission occurs.</p><div id="job-leads-list" class="stack"></div></article><article class="panel"><h2>Save a job lead</h2><form id="job-lead-form" class="vertical-form"><label>Platform<select name="platform"><option>LinkedIn</option><option>Indeed</option><option>WorkIndia</option><option>Apna</option></select></label><label>Job URL<input type="url" name="url" placeholder="https://www.linkedin.com/jobs/view/..." required></label><label>Job title<input name="title" required maxlength="200"></label><label>Company<input name="company" required maxlength="200"></label><label>Location<input name="location" maxlength="200"></label><label>Required skills (comma separated)<input name="skills" placeholder="SEO, Google Ads"></label><button class="primary" type="submit">Save for review</button></form></article></div><div class="panels"><article class="panel"><h2>My applicant profile</h2><p class="muted">Enter only your real information. Private local storage; no employer receives it automatically.</p><form id="applicant-profile-form" class="vertical-form"><label>Full name<input name="full_name" required maxlength="120" autocomplete="name"></label><label>Application email<input name="email" type="email" required maxlength="254" autocomplete="email"></label><label>Phone (optional)<input name="phone" maxlength="32" autocomplete="tel"></label><label>City / location<input name="current_city" maxlength="200"></label><label>Skills (comma-separated)<input name="skills" placeholder="SEO, Google Ads, Python"></label><label>Target roles (comma-separated)<input name="target_roles" placeholder="SEO Executive, Digital Marketer"></label><label>Experience years (optional)<input name="experience_years" type="number" min="0" max="60" step="0.5" placeholder="No assumption"></label><label>Notice period<input name="notice_period" maxlength="100" placeholder="Only if known"></label><label>Resume file reference (no upload)<input name="resume_label" maxlength="200" placeholder="e.g., my-resume.pdf"></label><button class="primary" type="submit">Save private profile</button></form><p id="profile-note" class="muted" role="status">Profile is not yet loaded.</p></article><article class="panel"><h2>Application drafts — manual review</h2><p class="muted">Select Prepare draft on a saved listing. No application will be sent automatically.</p><div id="application-drafts-list" class="stack"></div></article></div><article class="panel" aria-label="External submission status"><div class="panel-top"><h2>External application delivery</h2><span class="pill amber">Employer credentials required</span></div><p class="muted">A separate, explicit authorization is required before any applicant data is sent. The optional Lever adapter only works with employer-authorized API credentials, a matching board, verified application form and genuine PDF resume. LinkedIn, Indeed, WorkIndia, Apna and unconfigured ATS boards remain manual-only. Unknown delivery results are NEVER retried automatically.</p><div id="submission-status-list" class="stack"></div></article>
+<article class="panel"><div class="panel-top"><h2>Verified application history</h2><span class="pill">External confirmation required</span></div><div id="jobs-list" class="stack"></div></article></section>
+<section id="approvals" class="view" hidden><div class="panels"><article class="panel"><h2>Approval queue</h2><div id="approvals-list" class="stack"></div></article><article class="panel"><h2>Record an approval request</h2><form id="approval-form" class="vertical-form"><label>Category<select name="kind"><option>Recruiter</option><option>Interview</option><option>Message</option><option>Publishing</option><option>Other</option></select></label><label>Details<textarea name="description" rows="5" required minlength="3" maxlength="2000" placeholder="What needs your approval?"></textarea></label><button class="primary" type="submit">Add pending request</button><p class="muted">Approval decisions are logged, not externally executed.</p></form></article></div></section>
+
+<section id="research" class="view" hidden>
+  <div class="research-banner"><div><span class="eyebrow">RESEARCH INTELLIGENCE • V10</span><h2>Research that shows its sources.</h2><p>Publisher feeds are imported directly. Article claims are <strong>not independently verified</strong>; editorial review is required before drafting.</p></div><span class="pill amber">No auto publishing</span></div>
+  <div class="panels">
+    <article class="panel"><div class="panel-top"><h2>Publisher feeds</h2><span class="pill">HTTPS allowlist</span></div><p class="muted">Fetch the latest articles from selected publisher feed. Existing items are deduplicated.</p><form id="research-feed-form" class="vertical-form"><label>Publisher source<select name="source_key" id="research-source-select" required><option value="">Loading publisher sources…</option></select></label><button class="primary" type="submit">Sync publisher feed</button></form><div id="research-source-note" class="hint"></div></article>
+    <article class="panel"><h2>How priority works</h2><p>Scores are calculated from headline/summary keyword relevance and publication recency. They are <strong>not</strong> Google Trends, audience demand, or independent fact-check ratings.</p><div class="research-legend"><span>🔎 Topic relevance</span><span>🕓 Publication freshness</span><span>🛡 Editorial review required</span></div><p class="muted">After reviewing the original article, enter what you checked, then prepare an editable content draft.</p></article>
+  </div>
+  <article class="panel"><div class="panel-top"><h2>Research library</h2><span class="pill">Sorted by heuristic score</span></div><div id="research-list" class="stack" aria-live="polite"></div></article>
+</section>
+<section id="drafts" class="view" hidden><div class="panels"><article class="panel"><h2>Content drafts</h2><div id="social-publishing-note" class="review-warning" role="status">External publishing requires configured credentials and explicit consent. Other platforms stay manual-only.</div><div id="drafts-list" class="stack"></div><h3>Local publishing calendar</h3><p class="muted">6:00–6:59 PM IST, planning only. No external publish jobs are triggered.</p><div id="content-plans-list" class="stack"></div></article><article class="panel"><h2>Create a draft</h2><form id="draft-form" class="vertical-form"><label>Platform<select name="platform"><option>YouTube</option><option>Instagram</option><option>Facebook</option><option>Pinterest</option><option>LinkedIn</option><option>Quora</option></select></label><label>Title<input name="title" required minlength="2" maxlength="200"></label><label>Content<textarea name="body" required rows="6" placeholder="Write verified, original content..."></textarea></label><label>HTTPS Source URL (optional)<input name="source_url" type="url" placeholder="https://..."></label><button class="primary" type="submit">Save draft</button><p class="muted">Saving does not publish your content.</p></form></article></div></section>
+<section id="video" class="view" hidden>
+  <div class="research-banner"><div><span class="eyebrow">MEDIA PRODUCTION • V11</span><h2>Video delivery under your control.</h2>
+  <p>Only approved drafts. YouTube uses a <strong>private</strong> resumable upload; Instagram requires a ready container and a second final publish action.</p></div><span class="pill amber">Credential-gated · no automatic retries</span></div>
+  <div class="panels">
+    <article class="panel"><h2>Authorize a video release</h2>
+      <p class="muted">YouTube: place your licensed MP4 inside ALTRON_MEDIA_DIR and enter its filename. Instagram: use a public HTTPS MP4 from the configured ALTRON_IG_MEDIA_HOST. This form never uploads a file into ALTRON.</p>
+      <form id="video-release-form" class="vertical-form">
+        <label>Approved content draft<select name="draft_id" id="video-draft-select" required><option value="">Loading approved drafts…</option></select></label>
+        <label>MP4 filename (YouTube) or HTTPS MP4 URL (Instagram)<input name="asset_reference" required maxlength="2048" placeholder="my-video.mp4 or https://media.yourdomain.com/reel.mp4"></label>
+        <fieldset class="review-checks"><legend>Owner confirmation</legend>
+          <label><input type="checkbox" name="facts_checked" required> I reviewed the title, video content, and factual claims.</label>
+          <label><input type="checkbox" name="rights_checked" required> I own or have permission for the media and soundtrack.</label>
+          <label><input type="checkbox" name="external_consent" required> I authorize the exact selected video for this platform.</label>
+        </fieldset>
+        <button class="primary" type="submit">Authorize video (do not send yet)</button>
+      </form><p id="video-capability-note" class="muted" role="status"></p>
+    </article>
+    <article class="panel"><h2>Publication safeguards</h2><p>A release is considered public only after provider read-back confirms a published Instagram Reel. YouTube uploads remain private and are counted separately.</p><p class="review-warning">Never retry an uncertain external POST. Check the platform manually first. Video editing, animation, dubbing, OAuth account linking, and hosted worker deployment are not included in V11.</p></article>
+  </div>
+  <article class="panel"><div class="panel-top"><h2>Video releases & provider receipts</h2><span class="pill">Real records only</span></div><div id="video-release-list" class="stack" aria-live="polite"></div></article>
+</section>
+<section id="editor" class="view" hidden>
+  <div class="research-banner"><div><span class="eyebrow">VIDEO STUDIO • V12</span><h2>Edit real videos, locally.</h2><p>Trim, merge, resize, mute, adjust volume and attach optional SRT captions. Output files remain in private local storage. No social publishing.</p></div><span class="pill amber">FFmpeg worker required</span></div>
+  <div class="panels">
+    <article class="panel"><h2>Create a video edit</h2><p class="muted">Copy your own licensed MP4 files into ALTRON_MEDIA_DIR. Enter filenames only, not paths or URLs. For merging, separate MP4 filenames with commas. All original videos are preserved.</p>
+      <form id="media-edit-form" class="vertical-form">
+        <label>Operation<select name="operation" id="media-operation"><option value="trim">Trim clip</option><option value="concat">Merge compatible clips</option><option value="transcode">Process / resize</option></select></label>
+        <label>Input MP4 filename(s)<input name="files" required placeholder="video1.mp4, video2.mp4" maxlength="1000" autocomplete="off"></label>
+        <div class="editor-trim-row"><label>Start (seconds)<input name="start" type="number" min="0" step="0.01" value="0"></label><label>End (seconds)<input name="end" type="number" min="0.01" step="0.01" placeholder="e.g., 12.5"></label></div>
+        <label>Aspect ratio<select name="aspect"><option value="original">Original</option><option value="16:9">Landscape — 16:9</option><option value="9:16">Vertical — 9:16</option><option value="1:1">Square — 1:1</option></select></label>
+        <label>Audio gain (1.0 = original)<input name="volume" type="number" min="0" max="3" step="0.1" value="1"></label>
+        <label class="check"><input name="mute" type="checkbox"> Remove audio completely</label>
+        <label>Optional .srt captions (soft / switchable)<input name="subtitle" placeholder="captions.srt" maxlength="124"></label>
+        <label class="check"><input name="rights_checked" type="checkbox" required> I own this media or have permission to edit it.</label>
+        <div class="media-action-bar"><button class="primary" type="submit">Queue local video render</button><button class="outline" type="button" id="inspect-media-btn">Inspect first MP4</button></div>
+      </form><p id="media-inspect-note" class="hint" role="status"></p></article>
+    <article class="panel"><h2>Editing safeguards</h2><p>Rendered files are saved under your private ALTRON_DATA_DIR / rendered_video directory. They never overwrite source MP4 files.</p><p class="muted">Long video support depends on disk, CPU and configurable worker timeout. Subtitles are selectable MP4 tracks (not burned into video). Merging requires compatible inputs.</p><p class="review-warning">No automatic upload. Review the output before approving a release in the separate Video Publishing tab.</p></article>
+  </div>
+  <article class="panel"><div class="panel-top"><h2>Render queue & preview</h2><span class="pill">Actual local jobs only</span></div><div id="media-edits-list" class="stack" aria-live="polite"></div><button class="outline" type="button" id="refresh-media-edits">Refresh render status</button></article>
+</section>
+<section id="dubbing" class="view" hidden>
+  <div class="research-banner"><div><span class="eyebrow">DUBBING STUDIO • V15</span><h2>Voice studio with timing controls.</h2><p>Create a real MP4 with a Hindi or English voice track synchronized to owner-provided, translated SRT subtitle timestamps. Source media stays private.</p></div><span class="pill amber">Local worker • Optional neural voice</span></div>
+  <div class="panels">
+    <article class="panel"><h2>Queue a private dub</h2><p class="muted">Put your authorized video and translated UTF-8 SRT in <code>ALTRON_MEDIA_DIR</code>. Use filenames only. Check the translation and cue timings before queuing. Overlapping cues are rejected rather than producing incorrect audio.</p>
+      <form id="dubbing-job-form" class="vertical-form">
+        <label>Input video filename (.mp4)<input name="video_file" required maxlength="124" placeholder="my-video.mp4" autocomplete="off"></label>
+        <label>Translated subtitle filename (.srt)<input name="subtitles_file" required maxlength="124" placeholder="hindi-captions.srt" autocomplete="off"></label>
+        <label>Dubbing language<select name="language"><option value="hi">Hindi</option><option value="en">English</option></select></label>
+        <label>Original soundtrack gain (0 = narration only)<input name="original_audio_gain" type="number" min="0" max="1" step="0.05" value="0.12" required></label>
+        <label>Voice engine<select name="voice_engine" id="dubbing-voice-engine"><option value="espeak">eSpeak — basic offline voice</option><option value="piper">Piper — installed local neural model</option></select></label>
+        <label>Installed Piper voice<select name="voice_id" id="dubbing-voice-id" disabled><option value="">Select a local model first</option></select></label>
+        <p id="dubbing-voice-help" class="hint" role="status">eSpeak is the built-in offline voice. Neural voice models are optional.</p>
+        <label>Speech rate (words/minute or Piper speed approximation)<input name="speech_rate" type="number" min="110" max="210" step="10" value="150" required></label>
+        <label>Sync mode<select name="sync_mode"><option value="fit">Fit speech to subtitle window (up to 4× faster)</option><option value="strict">Strict — reject overlong speech</option><option value="trim">Trim overflow (legacy mode)</option></select></label>
+        <label>Narration volume (0.5–2.0)<input name="narration_gain" type="number" min="0.5" max="2" step="0.1" value="1.0" required></label>
+        <label class="check"><input name="rights_checked" type="checkbox" required> I own or have permission to dub this video and use this translated text.</label>
+        <button class="primary" type="submit">Queue offline dub</button>
+      </form><p id="dubbing-note" role="status" class="hint"></p>
+    </article>
+    <article class="panel"><h2>What this version can do</h2><p>Offline eSpeak and optional locally installed Piper neural voices, strict/fit/legacy cue timing, narration gain, original soundtrack mixing, selectable subtitle track, source integrity validation and authenticated MP4 preview.</p><p class="muted">The included eSpeak voice is synthetic/basic. Piper may sound more natural with an appropriately licensed locally installed model; voice quality is not yet verified here. V14 adds optional local transcription and translation in the separate <strong>Speech &amp; Translation</strong> tab. Piper model inference, lip-sync and 2D/3D animation are still not end-to-end verified in this environment. No content is posted to any external platform.</p><div id="dubbing-capabilities" class="stack" aria-live="polite"></div></article>
+  </div>
+  <article class="panel"><div class="panel-top"><h2>Dubbing jobs & private previews</h2><span class="pill">Real renders only</span></div><div id="dubbing-jobs-list" class="stack" aria-live="polite"></div><button type="button" id="refresh-dubbing" class="outline">Refresh dubbing status</button></article>
+</section>
+<section id="speech" class="view" hidden>
+  <div class="research-banner"><div><span class="eyebrow">V14 • LOCAL SPEECH INTELLIGENCE</span><h2>Make subtitles from real speech.</h2><p>Recognize authorized MP4 audio with a locally installed Whisper model, translate Hindi and English where an offline engine is available, then review both subtitle files before using them for dubbing.</p></div><span class="pill amber">No cloud • Human review</span></div>
+  <div class="speech-stats" aria-label="Offline model readiness"><article class="speech-stat"><span>Recognition model</span><strong id="speech-whisper-ready">Checking…</strong></article><article class="speech-stat"><span>Offline translation</span><strong id="speech-translation-ready">Checking…</strong></article><article class="speech-stat"><span>Private output</span><strong>Owner only</strong></article></div>
+  <div class="panels">
+    <article class="panel"><div class="panel-top"><h2>New speech recognition</h2><span class="pill">Local worker</span></div><p class="muted">Save an authorized MP4 in your configured ALTRON_MEDIA_DIR. Model files must be installed separately; no models are fetched automatically.</p>
+      <form id="speech-job-form" class="vertical-form">
+        <label>Video filename (.mp4)<input name="video_file" required maxlength="124" placeholder="my-educational-video.mp4" autocomplete="off"></label>
+        <div class="speech-languages"><label>Original language<select name="source_language"><option value="auto">Detect automatically</option><option value="hi">Hindi</option><option value="en">English</option></select></label><label>Subtitles language<select name="target_language"><option value="en">English</option><option value="hi">Hindi</option></select></label></div>
+        <label class="check checkline"><input type="checkbox" name="rights_checked" required> I own this video or have explicit permission to transcribe and translate it.</label>
+        <button class="primary" type="submit" id="speech-run-button">Queue transcription</button>
+      </form><p class="hint" role="status" id="speech-submit-note">Choose a local video to prepare subtitles.</p>
+    </article>
+    <article class="panel"><h2>Review-before-dubbing policy</h2><div class="speech-steps"><div><span>01</span><p><b>Recognize</b><small>Offline audio-to-text and timestamps</small></p></div><div><span>02</span><p><b>Translate</b><small>Installed offline language model only</small></p></div><div><span>03</span><p><b>Review subtitles</b><small>Check accuracy, translation and timing</small></p></div><div><span>04</span><p><b>Approve & dub</b><small>Exports reviewed SRT for V13 Dubbing Studio</small></p></div></div><p class="review-warning">Automatic transcription can be inaccurate. No unreviewed output is published, sent, or treated as verified.</p></article>
+  </div>
+  <article class="panel"><div class="panel-top"><h2>Speech jobs & editorial review</h2><button id="refresh-speech" class="outline" type="button">Refresh jobs</button></div><div id="speech-jobs-list" class="stack" aria-live="polite"></div></article>
+</section>
+<section id="design" class="view" hidden>
+  <div class="research-banner design-banner"><div><span class="eyebrow">DESIGN STUDIO • V18 • PRIVATE ASSET LIBRARY</span><h2>Make graphics. Animate your ideas.</h2><p>Build editorial graphics with uploaded licensed photos, clear attribution records, and reusable layouts. Create motion videos locally. No AI artwork generation or automatic publishing.</p></div><span class="pill amber">Local render queue</span></div>
+  <div class="panels">
+    <article class="panel"><div class="panel-top"><h2>New design</h2><span class="pill">Brand-safe templates</span></div>
+      <form id="design-form" class="vertical-form">
+        <label>Output type<select name="kind" id="design-kind"><option value="thumbnail">Professional thumbnail (PNG)</option><option value="infographic">Educational infographic (PNG)</option><option value="animated_explainer">Animated explainer (MP4)</option></select></label>
+        <label>Main title<input name="title" maxlength="110" required placeholder="AI in Digital Marketing"></label>
+        <label>Short supporting message<textarea name="subtitle" maxlength="240" rows="2" placeholder="An informative, verified summary"></textarea></label>
+        <label>Brand name<input name="brand" maxlength="45" value="ALTRON" required></label>
+        <div class="design-options"><label>Aspect ratio<select name="aspect"><option value="16:9">16:9 — YouTube</option><option value="9:16">9:16 — Reels</option><option value="1:1">1:1 — Square</option></select></label>
+        <label>Color palette<select name="palette"><option value="midnight">Midnight blue</option><option value="ocean">Ocean teal</option><option value="violet">Violet</option><option value="ember">Warm ember</option></select></label></div>
+        <div class="design-options" id="design-asset-options">
+          <label>Visual layout<select name="layout" id="design-layout"><option value="classic">Classic graphic</option><option value="editorial">Full-bleed editorial</option><option value="split">Split photo + copy</option></select></label>
+          <label>Licensed asset (optional)<select name="asset_id" id="design-asset-id"><option value="">No uploaded asset</option></select></label>
+          <label>Photo crop<select name="asset_fit"><option value="cover">Cover: fill and crop</option><option value="contain">Contain: full photo visible</option></select></label>
+          <label>Editorial overlay strength<input name="overlay_opacity" type="number" min="0.2" max="0.85" step="0.05" value="0.6"></label>
+        </div>
+        <label id="design-bullets-wrap" hidden>Infographic points (one per line, up to 5)<textarea name="bullets" rows="4" placeholder="AI research
+Marketing automation
+Creative workflows"></textarea></label>
+        <div id="design-slides-wrap" hidden>
+          <label>Explainer scenes (one per line, max 6)<textarea name="slides" rows="4" placeholder="Discover the challenge | What needs to change
+Use verified data | Find the right solution"></textarea></label>
+          <div class="design-options"><label>Seconds per scene<input name="seconds_per_slide" type="number" min="1" max="15" step="0.5" value="3"></label>
+          <label>Motion template<select name="template" id="design-template"><option value="cinematic">Cinematic · Editorial</option><option value="minimal">Minimal · Clean</option><option value="kinetic">Kinetic · Bold</option></select></label>
+          <label>Animated text<select name="text_effect"><option value="rise">Rise and fade</option><option value="slide">Slide in</option><option value="fade">Soft dissolve</option><option value="typewriter">Progressive reveal</option></select></label>
+          <label>Scene transition<select name="transition"><option value="crossfade">Crossfade</option><option value="wipe">Wipe</option><option value="slide">Horizontal slide</option><option value="cut">Clean cut</option></select></label>
+          <label>Camera motion<select name="camera_motion"><option value="drift">Gentle drift</option><option value="push">Slow push</option><option value="none">Still background</option></select></label>
+          <label>Transition seconds<input name="transition_duration" type="number" min="0" max="1" step="0.1" value="0.4"></label></div>
+          <div class="motion-storyboard-head"><strong>Scene storyboard</strong><span id="design-duration-estimate" class="pill">0 seconds</span></div>
+          <div id="design-storyboard" class="motion-storyboard" aria-live="polite"><p class="muted">Add scenes to preview the sequence.</p></div>
+        </div>
+        <label class="check checkline"><input type="checkbox" name="rights_checked" required> I own or may use the supplied content, and have reviewed its factual accuracy.</label>
+        <button class="primary" type="submit">Queue private render</button>
+      </form><p id="design-note" class="hint" role="status"></p>
+    </article>
+    <article class="panel"><h2>Design capabilities</h2><div class="design-preview-spec"><div><span class="color-chip midnight"></span><strong>Midnight</strong></div><div><span class="color-chip ocean"></span><strong>Ocean</strong></div><div><span class="color-chip violet"></span><strong>Violet</strong></div><div><span class="color-chip ember"></span><strong>Ember</strong></div></div>
+    <p id="design-capabilities" class="hint" role="status">Checking local tools…</p>
+    <p class="muted">All text is provided by you; the local renderer does not fact-check or create AI artwork. V17 animated explainers remain supported with text reveals, 2D scene motion and crossfade/wipe/slide/cut transitions; 3D generation is not included.</p>
+    <p class="review-warning">Outputs are stored privately and cannot be published automatically. Start the local worker to render queued jobs. Review and download from the authenticated dashboard.</p></article>
+  </div>
+  <article class="panel asset-library-panel">
+    <div class="panel-top"><div><h2>Licensed Visual Asset Library</h2><p class="muted">Upload an image you own or are licensed to use. The library records your license declaration and stores a private metadata-stripped PNG. No remote image downloads.</p></div><span class="pill">Owner-controlled</span></div>
+    <div class="asset-library-layout">
+      <form id="design-asset-form" class="vertical-form">
+        <label>Visual image (PNG / JPEG / WebP, max 3 MiB)<input type="file" name="file" id="design-asset-file" accept="image/png,image/jpeg,image/webp" required></label>
+        <label>Asset title<input name="title" maxlength="100" required placeholder="Licensed office scene"></label>
+        <div class="design-options"><label>License classification<select name="license_type" id="design-asset-license"><option value="owned">I own it</option><option value="cc0">CC0 / public domain</option><option value="cc_by">CC BY (attribution required)</option><option value="licensed">Licensed stock / commercial</option></select></label>
+        <label>Credit / photographer<input name="attribution" maxlength="200" placeholder="Photographer / licensor"></label></div>
+        <label>License or source reference<input name="license_ref" maxlength="500" placeholder="https://... or license receipt reference"></label>
+        <label class="check checkline"><input type="checkbox" name="rights_checked" required> I confirm I may use this image; credit and license details are accurate.</label>
+        <button class="primary" id="design-asset-upload" type="submit">Import into private library</button>
+        <p class="hint" id="design-asset-note" role="status">Images are stored locally, with EXIF and embedded metadata removed.</p>
+      </form>
+      <div><h3 class="asset-library-heading">Saved visual assets</h3><div id="design-assets-grid" class="asset-gallery" aria-live="polite"><p class="muted">Login to see your assets.</p></div></div>
+    </div>
+  </article>
+  <article class="panel"><div class="panel-top"><h2>Design renders & previews</h2><button id="refresh-design" class="outline" type="button">Refresh status</button></div><div id="design-jobs-list" class="design-gallery" aria-live="polite"></div></article>
+</section>
+<section id="communications" class="view" hidden>
+  <div class="research-banner"><div><span class="eyebrow">COMMUNICATIONS • V19 • PRIVATE REVIEW</span><h2>Stay in control of every reply.</h2><p>Import email or WhatsApp message metadata locally, classify contacts and approve a private reply draft. Saved friends and family are notification-only. No messages are sent by this module.</p></div><span class="pill amber">Send disabled • Owner approval</span></div>
+  <div class="communication-stats"><article class="speech-stat"><span>Imported messages</span><strong id="comm-inbox-count">0</strong></article><article class="speech-stat"><span>Review / approval</span><strong id="comm-review-count">0</strong></article><article class="speech-stat"><span>Approved, unsent</span><strong id="comm-approved-count">0</strong></article></div>
+  <div class="panels">
+    <article class="panel"><h2>Contact protection rules</h2><p class="muted">Save an email address or international WhatsApp number and categorize it before importing a message. Friends, family and personal contacts cannot receive automatic draft replies.</p>
+      <form id="comm-contact-form" class="vertical-form">
+        <label>Channel<select name="channel"><option value="email">Email</option><option value="whatsapp">WhatsApp</option></select></label>
+        <label>Sender identity<input name="sender" maxlength="254" required placeholder="person@example.com or +919876543210"></label>
+        <label>Display name<input name="display_name" maxlength="120" placeholder="Contact name (optional)"></label>
+        <label>Relationship<select name="category"><option value="friend">Saved friend — notify only</option><option value="family">Family — notify only</option><option value="personal">Personal — notify only</option><option value="company">New company — acknowledgment draft only</option><option value="recruiter">Recruiter — owner approval</option><option value="unknown">Unknown — manual review</option><option value="spam">Spam — no reply</option></select></label>
+        <button type="submit" class="primary">Save contact policy</button></form><p class="hint" id="comm-contact-note" role="status"></p>
+    </article>
+    <article class="panel"><h2>Import message for review</h2><p class="muted">Manual/local import only. Connecting actual Gmail or WhatsApp inboxes requires an authorized provider integration.</p>
+      <form id="comm-import-form" class="vertical-form">
+        <label>Channel<select name="channel"><option value="email">Email</option><option value="whatsapp">WhatsApp</option></select></label>
+        <label>Original provider message ID<input name="source_id" required maxlength="150" placeholder="Unique message identifier"></label>
+        <label>Sender<input name="sender" required maxlength="254" placeholder="person@example.com or +919876543210"></label>
+        <label>Subject (email)<input name="subject" maxlength="250" placeholder="Optional subject"></label>
+        <label>Message text<textarea name="body" rows="4" maxlength="12000" required placeholder="Paste the inbound message"></textarea></label>
+        <button type="submit" class="primary">Classify & save privately</button></form><p class="hint" id="comm-import-note" role="status"></p>
+    </article>
+  </div>
+  <article class="panel"><div class="panel-top"><div><h2>Private message review</h2><p class="muted">Drafts remain local even after approval. Nothing is sent to WhatsApp, Gmail, or recruiters.</p></div><button type="button" id="refresh-communications" class="outline">Refresh inbox</button></div><div id="comm-message-list" class="stack" aria-live="polite"></div></article>
+  <article class="panel"><h2>Protected contacts</h2><div id="comm-contacts-list" class="stack"></div></article>
+</section>
+<section id="interviews" class="view" hidden>
+  <div class="research-banner"><div><span class="eyebrow">INTERVIEW MANAGEMENT • V20 • PRIVATE APPROVAL</span><h2>Manage interviews without surprise bookings.</h2><p>Review the recruiter, date and meeting link before locally approving. Google Calendar creation requires a separate consent and real provider confirmation. Reminders are dashboard-only; no recruiter invitation or automated messages.</p></div><span class="pill amber">Owner approval required</span></div>
+  <div class="communication-stats">
+    <article class="speech-stat"><span>Proposed</span><strong id="interview-proposed-count">0</strong></article>
+    <article class="speech-stat"><span>Approved, local only</span><strong id="interview-approved-count">0</strong></article>
+    <article class="speech-stat"><span>Google verified</span><strong id="interview-confirmed-count">0</strong></article>
+  </div>
+  <div class="panels">
+    <article class="panel"><h2>Create interview proposal</h2><p class="muted">Times below are entered in India Standard Time (Asia/Kolkata). Nothing is scheduled until separately approved and synced.</p>
+      <form id="interview-proposal-form" class="vertical-form">
+        <label>Company<input name="company" required maxlength="150" placeholder="Company name"></label>
+        <label>Interview title<input name="title" required maxlength="180" placeholder="Digital Marketing Executive"></label>
+        <label>Recruiter contact<input name="contact" required maxlength="254" placeholder="HR email or name"></label>
+        <label>Start (IST)<input type="datetime-local" name="start_at" required></label>
+        <label>End (IST)<input type="datetime-local" name="end_at" required></label>
+        <label>Meeting link (optional, HTTPS)<input name="meeting_url" type="url" placeholder="https://meet.google.com/..." maxlength="1500"></label>
+        <label>Imported recruiter message ID (optional)<input type="number" name="source_message_id" min="1" placeholder="Communication message #"></label>
+        <label>Notes<textarea name="notes" rows="3" maxlength="1500" placeholder="Agenda, confirmed details, requirements"></textarea></label>
+        <button class="primary" type="submit">Save interview proposal</button>
+      </form><p class="hint" id="interview-form-note" role="status"></p>
+    </article>
+    <article class="panel"><h2>Scheduling readiness & reminders</h2>
+      <p class="muted" id="interview-google-readiness">Checking Google Calendar connection...</p>
+      <p class="hint">Local conflict checks cannot confirm external Google Calendar availability. Any Google event is checked against the remote Free/Busy API at the moment of syncing.</p>
+      <h3>Local reminder inbox</h3><button id="interview-check-reminders" class="outline" type="button">Check due reminders</button><div id="interview-reminder-list" class="stack" aria-live="polite"></div>
+    </article>
+  </div>
+  <article class="panel"><div class="panel-top"><div><h2>Interview proposals & scheduling</h2><p class="muted">Local approvals are not confirmed Google bookings; unknown delivery outcomes must be reconciled manually.</p></div><button class="outline" id="refresh-interviews" type="button">Refresh</button></div><div id="interview-requests-list" class="stack" aria-live="polite"></div></article>
+</section>
+<section id="notifications" class="view" hidden>
+  <div class="research-banner"><div><span class="eyebrow">V21 • PRIVATE NOTIFICATIONS</span>
+    <h2>Important alerts, without automatic messages.</h2>
+    <p>Pending approvals, saved-contact messages, recruiter messages, failed local tasks and due interview reminders. All alerts come from your <strong>local records</strong>; no WhatsApp, email, or SMS is sent.</p></div><span class="pill amber">Local inbox only</span></div>
+  <div class="panel"><div class="panel-top"><div><h2>Notification center</h2><p id="notification-summary" class="muted" role="status">Loading local alerts…</p></div><button type="button" id="refresh-notifications" class="outline">Check now</button></div>
+    <div id="notification-list" class="stack" aria-live="polite"></div></div>
+</section>
+<section id="voice" class="view" hidden>
+  <div class="research-banner"><div><span class="eyebrow">V21 • READ-ONLY VOICE ASSISTANT</span><h2>Ask ALTRON about real progress.</h2>
+    <p>Hindi, Hinglish or English commands explain local status. This interface never sends an email, places a call, submits a job application, publishes a post or changes a calendar event.</p></div><span class="pill">Private task summaries</span></div>
+  <div class="panels">
+    <article class="panel"><h2>Command Console</h2>
+      <form id="voice-command-form" class="vertical-form">
+        <label>Language preference<select id="voice-language" name="language"><option value="auto">Auto detect</option><option value="hi-IN">Hindi (India)</option><option value="en-IN">English (India)</option></select></label>
+        <label>Type a safe status command<input name="command" id="voice-command-input" required maxlength="240" placeholder="आज के इंटरव्यू बताओ / jobs status"></label>
+        <div class="actions"><button type="submit" class="primary">Get real status</button><button type="button" id="voice-listen" class="outline">🎙 Dictate once</button><button type="button" id="voice-stop" class="outline" disabled>Stop mic</button></div>
+      </form>
+      <p class="muted">Microphone is off by default. Voice capture uses your browser's speech recognition if available and may use your browser vendor's cloud service. Dictation only fills the input; inspect it before submitting. You can always type.</p>
+      <p id="voice-mic-status" role="status" class="hint">Microphone inactive.</p>
+    </article>
+    <article class="panel"><div class="panel-top"><h2>ALTRON briefing</h2><span class="pill">Local database</span></div>
+      <div class="voice-answer" id="voice-answer" role="status" aria-live="polite">Try “ALTRON status” or “मेरे मैसेज बताओ”.</div>
+      <button id="voice-read-aloud" class="outline" type="button" disabled>▶ Read aloud</button>
+      <p class="muted">Spoken playback uses the browser speech synthesis if supported; no speaker runs automatically.</p>
+    </article>
+  </div>
+  <article class="panel"><h2>Suggested read-only commands</h2><div class="voice-examples"><button class="outline voice-example" type="button" data-command="ALTRON status">Overall status</button><button class="outline voice-example" type="button" data-command="आज के इंटरव्यू बताओ">इंटरव्यू स्टेटस</button><button class="outline voice-example" type="button" data-command="मेरे मैसेज बताओ">मैसेज</button><button class="outline voice-example" type="button" data-command="jobs status">Job Hunter</button><button class="outline voice-example" type="button" data-command="tasks status">Task queue</button><button class="outline voice-example" type="button" data-command="AI news research">Research</button></div></article>
+</section>
+<section id="tasks" class="view" hidden><div class="panels"><article class="panel"><h2>Durable local tasks</h2><p class="muted">Local triage only. No external actions.</p><div id="tasks-list" class="stack"></div></article><article class="panel"><h2>Queue source triage</h2><form id="task-form" class="vertical-form"><label>Source URL<input type="url" name="url" required placeholder="https://example.org/article"></label><button class="primary" type="submit">Queue triage</button></form></article></div></section><section id="modules" class="view" hidden><article class="panel"><h2>Live module status</h2><div id="modules-list" class="stack"></div></article></section>
+<section id="security" class="view" hidden><div class="panels"><article class="panel"><h2>Change password</h2><form id="password-form" class="vertical-form"><label>Current password<input name="current_password" type="password" required></label><label>New password<input name="new_password" type="password" required minlength="12"></label><button class="primary" type="submit">Change password</button></form></article><article class="panel"><h2>Change account email</h2><form id="email-form" class="vertical-form"><label>Current password<input name="current_password" type="password" required></label><label>New email<input name="new_email" type="email" required></label><button class="primary" type="submit">Update email</button></form><p class="muted">All sessions are revoked after credential changes.</p></article></div>
+  <article class="panel"><div class="panel-top"><h2>Security & Reliability</h2><span class="pill">Local safeguards</span></div>
+    <p id="ops-health-status" class="muted" role="status" aria-live="polite">Worker status not checked.</p>
+    <p id="security-health-status" class="muted" role="status" aria-live="polite">Sign in to inspect local security status.</p>
+    <div class="actions"><button id="refresh-security-health" class="outline" type="button">Refresh security check</button>
+      <button id="revoke-other-sessions" class="outline" type="button">Sign out other devices</button></div>
+    <p class="muted">A local SQLite integrity check is not a full security audit. Backups are manual and stay in a restricted private folder; they include sensitive data. This development build must not be exposed directly to the public internet.</p>
+  </article><article class="panel"><div class="panel-top"><h2>External Integrations</h2><span class="pill amber">Not live-verified</span></div>
+    <p class="muted">Read-only configuration readiness. A configured token is not proof of a functioning, authorized provider connection. No action is sent from this panel.</p>
+    <div id="integration-readiness-list" class="stack" role="status" aria-live="polite">Sign in to inspect integrations.</div>
+  </article><article class="panel"><div class="panel-top"><h2>V27 Integration & UI QA</h2><span class="pill amber">Read-only diagnostic</span></div>
+    <p class="muted">Checks local frontend structure and runtime dependencies. It does not prove browser visual quality or live platform access.</p>
+    <div id="qa-readiness-summary" class="muted" role="status" aria-live="polite">Sign in to inspect QA readiness.</div>
+    <div id="qa-readiness-details" class="stack"></div>
+  </article></section>
+<footer class="footer">ALTRON • Private control center • All provider integrations require verification</footer></div></main></div><script src="/ui.js" defer></script></body></html>

@@ -1,0 +1,47 @@
+name: altron
+services:
+  web:
+    build: .
+    restart: unless-stopped
+    env_file: .env.production
+    environment:
+      ALTRON_DATA_DIR: /var/lib/altron
+      ALTRON_SECURE_COOKIES: '1'
+    ports:
+      - '127.0.0.1:8765:8765'  # Do not bind 0.0.0.0; terminate HTTPS in a trusted reverse proxy.
+    volumes:
+      - private_data:/var/lib/altron
+    user: '10001:10001'
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    pids_limit: 256
+    healthcheck:
+      test: ['CMD', 'python', '-c', "from urllib.request import urlopen; assert urlopen('http://127.0.0.1:8765/readyz',timeout=3).status==200"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 45s
+
+  worker:
+    build: .
+    restart: unless-stopped
+    env_file: .env.production
+    environment:
+      ALTRON_DATA_DIR: /var/lib/altron
+      ALTRON_SECURE_COOKIES: '1'
+      ALTRON_WORKER_ENABLED: '1'
+    command: ['sh', '-c', 'python -m altron_web.preflight --strict && exec python -m altron_web.worker']
+    volumes:
+      - private_data:/var/lib/altron
+    user: '10001:10001'
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    pids_limit: 256
+    depends_on:
+      web:
+        condition: service_healthy
+
+volumes:
+  private_data:
