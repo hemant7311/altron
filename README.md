@@ -1,54 +1,12 @@
-# ⚡ ALTRON - Autonomous AI Agent (JARVIS / Ultron Persona)
+# ALTRON V27 — primary application
 
-An intelligent, 24/7 autonomous agent built in Python that acts as your personal executive operator:
-1. **Social Media Producer**: Plans, writes, and publishes content for **YouTube (Shorts & Long-form)**, **Instagram Reels**, and **Facebook**. Focused on **Digital Marketing** and **Daily AI Updates**.
-2. **Career & Job Hunter**: Automates job discovery and 1-Click / Easy Apply on **LinkedIn**, **Indeed**, **WorkIndia**, and **Apna**.
-3. **WhatsApp & Interview Manager**: Monitors incoming recruiter messages, drafts smart responses, and books interview slots into **Google Calendar**.
-4. **JARVIS Voice Interface**: Gives audible status briefings and voice updates.
+The active application is the private FastAPI dashboard in `web/altron_web`. The legacy Node dashboard, root Vercel routing, and Node entrypoint are removed from this deployment branch. Historical code remains in Git history and the original main branch. Other legacy connectors are retained for future integration, not executed by this deployment.
 
----
+## Deploy on a persistent Docker host
+1. Copy `web/.env.production.example` to a private root `.env.production` file. Set the actual HTTPS origin and a strong random setup token. Never commit secrets.
+2. Run `docker compose up -d --build` from the repository root.
+3. Configure an HTTPS reverse proxy to localhost:8765. The service intentionally binds only to localhost.
+4. Complete the owner setup screen, remove the setup token, and restart services.
+5. Verify login, password change, private API access, worker readiness, backup and restore.
 
-## 📁 Project Structure
-
-```
-Altron/
-├── config.py                 # Central configurations & API settings
-├── content_brain.py          # Gemini AI brain for scripts, hooks & captions
-├── auto_apply_bot.py         # Autonomous applicant for LinkedIn, Indeed, WorkIndia, Apna
-├── whatsapp_manager.py       # WhatsApp message processor & Google Calendar sync
-├── voice_interface.py        # Voice assistant & speech engine
-├── agent_core.py             # 24/7 master autonomous scheduler
-├── main.py                   # Interactive dashboard launcher
-├── requirements.txt          # Python dependencies
-├── .env.example              # API keys and environment template
-└── social_connectors/
-    ├── youtube_connector.py  # YouTube Shorts & Long videos queue & API
-    └── meta_connector.py     # Instagram Reels & Facebook post automation
-```
-
----
-
-## 🚀 Quick Setup & Run
-
-### 1. Install Requirements
-```bash
-pip install -r requirements.txt
-```
-
-### 2. Configure API Keys
-Copy `.env.example` to `.env`:
-```bash
-copy .env.example .env
-```
-Add your free [Google Gemini API Key](https://aistudio.google.com/) and social/portal credentials.
-
-### 3. Launch Altron
-```bash
-python main.py
-```
-From the interactive menu, you can:
-- **Option 1**: Run full cycle (Content + Job Hunter + Calendar)
-- **Option 2**: Generate daily viral AI & Marketing scripts
-- **Option 3**: Auto-apply to LinkedIn, Indeed, WorkIndia, Apna
-- **Option 4**: Test WhatsApp auto-replies & Calendar booking
-- **Option 5**: Start 24/7 background autonomous loop
+The named volume is shared by web and worker. Do not deploy this architecture as a Vercel serverless function: SQLite, persistent media and the continuous worker require persistent hosting. No live provider actions are enabled by this change. See web/V24_DEPLOYMENT_CHECKLIST.md and web/V27_RELEASE_NOTES.md. Production deployment and runtime tests are pending.

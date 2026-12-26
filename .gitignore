@@ -6,3 +6,6 @@ uploads/
 __pycache__/
 *.pyc
 .DS_Store
+
+.env.production
+meta_tokens.json
