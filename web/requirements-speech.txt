@@ -1,0 +1,5 @@
+# Optional V14 offline speech-to-text and translation dependencies.
+# These packages are NOT required for the pre-existing V13 dubbing features.
+# Download trusted models separately; the worker never downloads model weights.
+faster-whisper>=1.1,<2
+argostranslate>=1.9,<2

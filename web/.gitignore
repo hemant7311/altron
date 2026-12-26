@@ -1,0 +1,12 @@
+private_data/
+altron_private_data/
+*.sqlite3
+*.sqlite3-shm
+*.sqlite3-wal
+__pycache__/
+*.pyc
+.env
+*.log
+.env.production
+*.db
+backups/

@@ -1,0 +1,4 @@
+# Optional: only required for server-side OAuth-authorized PRIVATE YouTube uploads
+-r requirements.txt
+google-api-python-client>=2,<3
+google-auth>=2,<3
