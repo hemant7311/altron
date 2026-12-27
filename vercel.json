@@ -1,15 +1,22 @@
 {
   "version": 2,
   "builds": [
+    { "src": "public/index.html", "use": "@vercel/static" },
     {
       "src": "server.js",
-      "use": "@vercel/node"
+      "use": "@vercel/node",
+      "config": {
+        "excludeFiles": [
+          "web/**", "uploads/**", "*.jpg", ".env*", "client_secret.json",
+          "*_tokens.json", "applicant_profile.json", "auto_applied_jobs.json",
+          "generated_content.json", "post_distribution_queue.json", "scheduled_interviews.json",
+          "node_modules/ffmpeg-static/ffmpeg"
+        ]
+      }
     }
   ],
   "routes": [
-    {
-      "src": "/(.*)",
-      "dest": "server.js"
-    }
+    { "src": "/(index\\.html)?$", "dest": "/public/index.html" },
+    { "src": "/(api/.*|healthz)$", "dest": "/server.js" }
   ]
 }

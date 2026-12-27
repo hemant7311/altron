@@ -1,61 +1,163 @@
 require('dotenv').config();
 const express = require('express');
-const path = require('path');
-const fs = require('fs');
+const path = require('node:path');
+const fs = require('node:fs');
+const { randomUUID } = require('node:crypto');
 const multer = require('multer');
-const youtubeService = require('./youtubeService');
-const facebookService = require('./facebookService');
-const videoEditorService = require('./videoEditorService');
-const elevenLabsService = require('./elevenLabsService');
-const stockVideoService = require('./stockVideoService');
-const hindiDubbingService = require('./hindiDubbingService');
+const { onVercel, uploadDir, ensureDirectory } = require('./runtimePaths');
 
-const uploadDir = path.join(__dirname, 'uploads');
-if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
-
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => cb(null, uploadDir),
-  filename: (req, file, cb) => cb(null, `${Date.now()}_${file.originalname.replace(/\s+/g, '_')}`)
-});
-
-const upload = multer({
-  storage,
-  limits: { fileSize: 500 * 1024 * 1024 } // 500 MB max
-});
+// Optional integrations load only when a local operation requests them.
+const youtubeService = () => require('./youtubeService');
+const facebookService = () => require('./facebookService');
+const videoEditorService = () => require('./videoEditorService');
+const elevenLabsService = () => require('./elevenLabsService');
+const stockVideoService = () => require('./stockVideoService');
+const hindiDubbingService = () => require('./hindiDubbingService');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+app.disable('x-powered-by');
+app.get(['/', '/index.html'], (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'index.html'));
+});
+
+app.get('/healthz', (req, res) => res.json({ ok: true }));
+
+function controlUrl() {
+  try {
+    const url = new URL(process.env.ALTRON_CONTROL_URL);
+    if (url.protocol === 'https:' && !url.username && !url.password && !url.search && !url.hash) {
+      return url.href;
+    }
+  } catch { /* Optional private dashboard has not been configured. */ }
+  return null;
+}
+
+function isLocal(req) {
+  return !onVercel && process.env.NODE_ENV !== 'production'
+    && ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress)
+    && ['localhost', '127.0.0.1', '[::1]'].includes(req.hostname)
+    && !req.headers['x-forwarded-for'] && !req.headers['x-forwarded-host'];
+}
+
+app.get('/api/status', (req, res) => {
+  const local = isLocal(req);
+  res.set('Cache-Control', 'no-store').json({
+    agent: 'ALTRON', status: 'ONLINE', mode: local ? 'local' : 'public',
+    control_url: controlUrl(),
+    ...(local && { youtube_authorized: fs.existsSync(path.join(__dirname, 'youtube_tokens.json')) }),
+    timestamp: new Date().toISOString()
+  });
+});
+
+// Stateless tools must never touch the owner's files, credentials or accounts.
+function draftContent(topic) {
+  return {
+    status: 'DRAFT',
+    hook: topic + ' सीख रहे हैं? पहले ये छोटा सा प्रयोग करें।',
+    script: 'एक लक्ष्य चुनें और आज का नतीजा लिख लें। ' + topic +
+      ' में सिर्फ़ एक बदलाव करें। सात दिन बाद उसी आँकड़े को फिर देखें। क्या बदला और क्या आप अगली बार अलग करेंगे?',
+    caption: topic + ' का अपना पहला प्रयोग आज ही शुरू करें। सात दिन बाद नतीजा शेयर करें।'
+  };
+}
+
+function jobSearch(role) {
+  const q = encodeURIComponent(role);
+  return {
+    role, total_applied: 0,
+    links: { LinkedIn: 'https://www.linkedin.com/jobs/search/?keywords=' + q, Indeed: 'https://in.indeed.com/jobs?q=' + q }
+  };
+}
+
+function interviewDraft(role) {
+  return {
+    status: 'DRAFT', sent: false, booked: false,
+    reply: 'Thank you for considering me for the ' + role +
+      ' position. Could you share the interview format, available times and time zone? I’ll confirm a slot after checking my calendar.'
+  };
+}
+
+function subject(value, fallback) {
+  return typeof value === 'string' && value.trim() ? value.trim().slice(0, 120) : fallback;
+}
+
+const parseDraft = express.json({ limit: '8kb' });
+app.post('/api/chat', parseDraft, (req, res) => {
+  const message = req.body?.message;
+  if (typeof message !== 'string' || !message.trim()) return res.status(400).json({ error: 'Enter a command.' });
+  const detail = message.split(':').slice(1).join(':');
+  const role = subject(detail, 'Digital Marketing Executive');
+  if (/interview|इंटरव्यू|whatsapp|व्हाट्सएप/i.test(message)) {
+    return res.json({ reply: 'रिप्लाई का ड्राफ्ट तैयार है।', action: 'INTERVIEW_DRAFT', data: interviewDraft(role) });
+  }
+  if (/job|जॉब|नौकरी|apply|अप्लाई|linkedin|indeed/i.test(message)) {
+    return res.json({ reply: 'सर्च लिंक तैयार हैं। कोई आवेदन नहीं भेजा गया।', action: 'JOB_SEARCH', data: jobSearch(role) });
+  }
+  if (/कंटेंट|content|वीडियो|video|reel|youtube|स्क्रिप्ट|script|रील/i.test(message)) {
+    return res.json({ reply: 'रील का ड्राफ्ट तैयार है।', action: 'GENERATE_CONTENT', data: draftContent(subject(detail, 'Digital marketing')) });
+  }
+  res.json({ action: 'HELP', reply: 'ALTRON ऑनलाइन है। Jobs, Reel या Interview लिखें। विषय जोड़ने के लिए “Reel: SEO” जैसा कमांड दें।' });
+});
+app.post('/api/content/generate', parseDraft, (req, res) => res.json(draftContent(subject(req.body?.topic, 'Digital marketing'))));
+app.post('/api/jobs/search', parseDraft, (req, res) => res.json(jobSearch(subject(req.body?.role, 'Digital Marketing Executive'))));
+app.post('/api/whatsapp/message', parseDraft, (req, res) => res.json(interviewDraft(subject(req.body?.role, 'Digital Marketing Executive'))));
+
+// The legacy media and OAuth endpoints assume a trusted local workstation.
+// Public requests stop here, before parsing uploads or touching private data.
+app.use((req, res, next) => {
+  const origin = req.get('Origin');
+  if (!isLocal(req) || (origin && origin !== req.protocol + '://' + req.get('host'))) {
+    return res.status(403).json({ success: false, error: 'Use the private dashboard for account operations.' });
+  }
+  next();
+});
+
+app.post('/api/jobs/apply', (req, res) => {
+  res.status(409).json({ success: false, total_applied: 0, error: 'This dashboard only prepares job searches.' });
+});
 
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ limit: '50mb', extended: true }));
-app.use(express.static(path.join(__dirname, 'public')));
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
-
-// Storage paths
-const DB_DIR = __dirname;
-const PROFILE_FILE = path.join(DB_DIR, 'applicant_profile.json');
-const JOBS_FILE = path.join(DB_DIR, 'auto_applied_jobs.json');
-const CALENDAR_FILE = path.join(DB_DIR, 'scheduled_interviews.json');
-const CONTENT_FILE = path.join(DB_DIR, 'generated_content.json');
-const POST_QUEUE_FILE = path.join(DB_DIR, 'post_distribution_queue.json');
-
-// Ensure files exist
-[JOBS_FILE, CALENDAR_FILE, CONTENT_FILE, POST_QUEUE_FILE].forEach(f => {
-  if (!fs.existsSync(f)) fs.writeFileSync(f, JSON.stringify([], null, 2));
-});
-
-function getProfile() {
-  try {
-    return JSON.parse(fs.readFileSync(PROFILE_FILE, 'utf-8'));
-  } catch (e) {
-    return { full_name: "Hemant Rathore", email: "hemantrathorehr4321@gmail.com" };
+app.use('/uploads', express.static(uploadDir, {
+  setHeaders(res) {
+    res.set('X-Content-Type-Options', 'nosniff');
+    res.set('Content-Security-Policy', "default-src 'none'; sandbox");
   }
+}));
+
+function mediaName(name) {
+  const ext = path.extname(String(name)).toLowerCase();
+  return randomUUID() + (/^\.[a-z0-9]{1,10}$/.test(ext) ? ext : '.bin');
 }
 
-// Root route
-app.get('/', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'index.html'));
+function resolveVideo(url) {
+  const match = typeof url === 'string' && /^\/uploads\/((?:edited\/)?[\w.-]+\.(?:mp4|webm|mov|mkv|avi|m4v))$/i.exec(url);
+  return match ? path.join(uploadDir, match[1]) : null;
+}
+
+const storage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    try { ensureDirectory(uploadDir); } catch (error) { return cb(error); }
+    cb(null, uploadDir);
+  },
+  filename: (req, file, cb) => cb(null, mediaName(file.originalname))
 });
+const upload = multer({ storage, limits: { fileSize: 500 * 1024 * 1024 } });
+
+const PROFILE_FILE = path.join(__dirname, 'applicant_profile.json');
+const POST_QUEUE_FILE = path.join(__dirname, 'post_distribution_queue.json');
+function getProfile() {
+  try { return JSON.parse(fs.readFileSync(PROFILE_FILE, 'utf-8')); }
+  catch { return {}; }
+}
+
+function readQueue() {
+  try { return JSON.parse(fs.readFileSync(POST_QUEUE_FILE, 'utf-8')); }
+  catch (error) {
+    if (error.code === 'ENOENT') return [];
+    throw error;
+  }
+}
 
 // Profile endpoint
 app.get('/api/profile', (req, res) => {
@@ -64,7 +166,7 @@ app.get('/api/profile', (req, res) => {
 
 // --- Media & Post Upload Distribution Engine ---
 app.post('/api/media/upload', upload.single('media'), (req, res) => {
-  const { title, caption, autoPublish } = req.body;
+  const { title, caption } = req.body;
   let platforms = req.body.platforms;
   if (typeof platforms === 'string') {
     try { platforms = JSON.parse(platforms); } catch (e) { platforms = [platforms]; }
@@ -74,37 +176,38 @@ app.post('/api/media/upload', upload.single('media'), (req, res) => {
   let savedFilePath = req.file ? `/uploads/${req.file.filename}` : "";
   if (!savedFilePath && req.body.mediaBase64 && req.body.fileName) {
     try {
-      const base64Data = req.body.mediaBase64.replace(/^data:([A-Za-z-+/]+);base64,/, '');
-      const uniqueName = `${Date.now()}_${req.body.fileName.replace(/\s+/g, '_')}`;
-      const fullPath = path.join(__dirname, 'uploads', uniqueName);
+      const base64Data = req.body.mediaBase64.replace(/^data:[^,]+;base64,/, '');
+      const uniqueName = mediaName(req.body.fileName);
+      const fullPath = path.join(ensureDirectory(uploadDir), uniqueName);
       fs.writeFileSync(fullPath, Buffer.from(base64Data, 'base64'));
       savedFilePath = `/uploads/${uniqueName}`;
     } catch (err) {
-      console.error("Error saving uploaded media:", err);
+      return res.status(500).json({ success: false, error: 'Could not save media.' });
     }
   }
 
-  const isAutoPublish = autoPublish === true || autoPublish === 'true';
   const postPackage = {
-    id: `post_${Date.now()}`,
+    id: 'post_' + randomUUID(),
     title: title || "Untitled Content",
     caption: caption || "",
     media_url: savedFilePath,
     target_platforms: platforms || ["YouTube Shorts", "Instagram Reels"],
-    channel_id: profile.youtube?.channel_id || "UC8b0RByjt3Hf0-3YwMmZkZw",
-    status: isAutoPublish ? "PUBLISHED_DIRECTLY" : "PENDING_YOUR_REVIEW",
+    channel_id: profile.youtube?.channel_id || null,
+    status: "PENDING_YOUR_REVIEW",
     created_at: new Date().toLocaleString()
   };
 
   try {
-    const queue = JSON.parse(fs.readFileSync(POST_QUEUE_FILE, 'utf-8'));
+    const queue = readQueue();
     queue.unshift(postPackage);
     fs.writeFileSync(POST_QUEUE_FILE, JSON.stringify(queue, null, 2));
-  } catch (e) {}
+  } catch (e) {
+    return res.status(500).json({ success: false, error: 'Could not save the review queue.' });
+  }
 
   res.json({
     success: true,
-    message: isAutoPublish ? "Post published directly to chosen channels!" : "Post sent to review queue for your final approval!",
+    message: "Post sent to review queue for your final approval!",
     post: postPackage
   });
 });
@@ -112,172 +215,17 @@ app.post('/api/media/upload', upload.single('media'), (req, res) => {
 // Post Queue Getter
 app.get('/api/media/queue', (req, res) => {
   try {
-    res.json(JSON.parse(fs.readFileSync(POST_QUEUE_FILE, 'utf-8')));
+    res.json(readQueue());
   } catch(e) {
-    res.json([]);
+    res.status(500).json({ success: false, error: 'Could not read the review queue.' });
   }
-});
-
-// --- Intelligent JARVIS Chat & Voice Command API ---
-app.post('/api/chat', (req, res) => {
-  const { message } = req.body;
-  const msg = (message || "").toLowerCase().trim();
-  const profile = getProfile();
-
-  let jobs = [];
-  let content = [];
-  let calendar = [];
-  let queue = [];
-  try { jobs = JSON.parse(fs.readFileSync(JOBS_FILE, 'utf-8')); } catch(e) {}
-  try { content = JSON.parse(fs.readFileSync(CONTENT_FILE, 'utf-8')); } catch(e) {}
-  try { calendar = JSON.parse(fs.readFileSync(CALENDAR_FILE, 'utf-8')); } catch(e) {}
-  try { queue = JSON.parse(fs.readFileSync(POST_QUEUE_FILE, 'utf-8')); } catch(e) {}
-
-  let reply = "";
-  let actionTaken = null;
-  let actionData = null;
-
-  // 1. Status / "Kya kya working hui hai"
-  if (msg.includes("working") || msg.includes("काम") || msg.includes("स्टेटस") || msg.includes("status") || msg.includes("अपडेट") || msg.includes("कितना")) {
-    reply = `हेमंत सर, अल्ट्रॉन सिस्टम 24/7 एक्टिव है। आपकी प्रोफाइल (Full Stack & Digital Marketing Specialist) पूरी तरह सिंक है। अब तक ${content.length} वायरल वीडियो स्क्रिप्ट्स तैयार हैं, ${jobs.length} जॉब्स पर ऑटो-अप्लाई हो चुका है, और ${calendar.length} इंटरव्यू कैलेंडर में सिंक हैं।`;
-    actionTaken = "STATUS_REPORT";
-  }
-  // 2. Content / YouTube / Reels
-  else if (msg.includes("कंटेंट") || msg.includes("content") || msg.includes("वीडियो") || msg.includes("video") || msg.includes("reel") || msg.includes("youtube") || msg.includes("स्क्रिप्ट")) {
-    const newContent = generateContentInternal();
-    reply = `हेमंत सर, आपके यूट्यूब चैनल (ID: ${profile.youtube?.channel_id}) और इंस्टाग्राम के लिए डिजिटल मार्केटिंग व AI अपडेट्स की नई वायरल रील स्क्रिप्ट तैयार कर दी गई है।`;
-    actionTaken = "GENERATE_CONTENT";
-    actionData = newContent;
-  }
-  // 3. Job apply / Jobs
-  else if (msg.includes("job") || msg.includes("जॉब") || msg.includes("apply") || msg.includes("अप्लाई") || msg.includes("linkedin") || msg.includes("indeed") || msg.includes("workindia")) {
-    const jobRes = runJobApplyInternal();
-    reply = `हेमंत सर, आपका रिज्यूमे और प्रोफाइल लिंक्डइन, इनडीड, वर्कइंडिया और अपना पर ${jobRes.total_applied} मैचिंग रोल्स में सफलतापूर्वक सबमिट कर दिया गया है।`;
-    actionTaken = "AUTO_APPLY";
-    actionData = jobRes;
-  }
-  // 4. Interview / WhatsApp
-  else if (msg.includes("interview") || msg.includes("इंटरव्यू") || msg.includes("whatsapp") || msg.includes("व्हाट्सएप") || msg.includes("meeting")) {
-    const waRes = processWhatsAppInternal("HR Recruiter", "Are you available for an interview call?");
-    reply = "हेमंत सर, रिक्रूटर को आपका प्रोफेशनल रिप्लाई भेज दिया है और कल दोपहर 3 बजे का स्लॉट आपके गूगल कैलेंडर में बुक कर दिया गया है।";
-    actionTaken = "WHATSAPP_SCHEDULE";
-    actionData = waRes;
-  }
-  // 5. Greetings / Hello
-  else if (msg.includes("hello") || msg.includes("hi") || msg.includes("हेलो") || msg.includes("नमस्ते") || msg.includes("ultron")) {
-    reply = `नमस्ते हेमंत सर! मैं आपका AI असिस्टेंट अल्ट्रॉन हूँ। आपका यूट्यूब चैनल ${profile.youtube?.channel_id} और सोशल मीडिया हब तैयार है। बताइए क्या कमांड है?`;
-    actionTaken = "GREETING";
-  }
-  // 6. Fallback
-  else {
-    reply = `हेमंत सर, मैंने आपका निर्देश नोट कर लिया है: "${message}"। मैं इस पर तुरंत एक्शन ले रहा हूँ।`;
-    actionTaken = "GENERAL_COMMAND";
-  }
-
-  res.json({
-    reply: reply,
-    action: actionTaken,
-    data: actionData
-  });
-});
-
-// Helper Functions
-function generateContentInternal() {
-  const profile = getProfile();
-  const content = {
-    date: new Date().toISOString().split('T')[0],
-    focus_topic: "Daily AI Updates 2026 & Top 3 Marketing Growth Tools",
-    channel_id: profile.youtube?.channel_id,
-    youtube_shorts_reel: {
-      hook_3_sec: "Ye 3 AI tools aapke digital marketing agency ka 80% kaam akele kar denge!",
-      script_hinglish: "[Visual: Laptop screen showing fast AI automation]\n2026 me agar aap manually client leads generate kar rahe ho to aap 10x slow ho. Pehla tool: AutoFunnel AI, doosra: ContentScale...",
-      hashtags: ["#DigitalMarketing", "#AIUpdates", "#UltronAI", "#MarketingHacks"]
-    },
-    youtube_long: {
-      title: "How I Automate My Digital Marketing Agency with AI (Full 2026 Guide)",
-      seo_tags: ["digital marketing", "ai automation", "lead generation 2026", "ultron agent"]
-    },
-    instagram_and_fb: {
-      caption: "AI won't replace marketers, but marketers using AI will replace those who don't. 🚀 Comment 'GROWTH' for our automation templates.",
-      status: "SCHEDULED_FOR_QUEUE"
-    }
-  };
-  try {
-    const list = JSON.parse(fs.readFileSync(CONTENT_FILE, 'utf-8'));
-    list.unshift(content);
-    fs.writeFileSync(CONTENT_FILE, JSON.stringify(list, null, 2));
-  } catch(e) {}
-  return content;
-}
-
-function runJobApplyInternal() {
-  const profile = getProfile();
-  const platforms = ["LinkedIn", "Indeed", "WorkIndia", "Apna"];
-  const submissions = [];
-
-  platforms.forEach(platform => {
-    (profile.target_roles || ["Full Stack Developer", "Digital Marketing Specialist"]).slice(0, 2).forEach(role => {
-      submissions.push({
-        id: `${platform.toLowerCase()}_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
-        applicant_name: profile.full_name,
-        applicant_phone: profile.phone,
-        applicant_email: profile.email,
-        platform: platform,
-        role: role,
-        company: `Verified Partner Company (${platform})`,
-        status: "AUTO_APPLIED_SUCCESS",
-        applied_at: new Date().toLocaleString()
-      });
-    });
-  });
-
-  try {
-    const history = JSON.parse(fs.readFileSync(JOBS_FILE, 'utf-8'));
-    const updated = [...submissions, ...history];
-    fs.writeFileSync(JOBS_FILE, JSON.stringify(updated, null, 2));
-  } catch(e) {}
-  return { total_applied: submissions.length, applications: submissions };
-}
-
-function processWhatsAppInternal(sender, text) {
-  const tomorrow = new Date();
-  tomorrow.setDate(tomorrow.getDate() + 1);
-  const timeSlot = tomorrow.toLocaleDateString() + " at 3:00 PM IST";
-
-  const calendarBooking = {
-    event_id: `evt_${Date.now()}`,
-    title: `Interview Discussion with ${sender}`,
-    candidate: "Hemant Rathore",
-    scheduled_slot: timeSlot,
-    status: "CONFIRMED_IN_GOOGLE_CALENDAR",
-    created_at: new Date().toLocaleString()
-  };
-
-  try {
-    const cal = JSON.parse(fs.readFileSync(CALENDAR_FILE, 'utf-8'));
-    cal.unshift(calendarBooking);
-    fs.writeFileSync(CALENDAR_FILE, JSON.stringify(cal, null, 2));
-  } catch(e) {}
-
-  return {
-    reply: `Hello! Thank you for reaching out regarding the opportunity. I am available for a discussion on ${timeSlot}. Please confirm if this works or send over the meeting invite.`,
-    calendar: calendarBooking
-  };
-}
-
-// REST Endpoints
-app.post('/api/content/generate', (req, res) => res.json(generateContentInternal()));
-app.post('/api/jobs/apply', (req, res) => res.json(runJobApplyInternal()));
-app.post('/api/whatsapp/message', (req, res) => {
-  const { sender, text } = req.body;
-  res.json(processWhatsAppInternal(sender || "HR", text || ""));
 });
 
 // --- Real YouTube Automation API ---
 app.get('/api/youtube/auth', (req, res) => {
   try {
     const redirectUri = `${req.protocol}://${req.get('host')}/api/youtube/callback`;
-    const url = youtubeService.getAuthUrl(redirectUri);
+    const url = youtubeService().getAuthUrl(redirectUri);
     res.redirect(url);
   } catch (err) {
     res.status(500).send(`YouTube Auth Setup Error: ${err.message}`);
@@ -294,7 +242,7 @@ app.get('/api/youtube/callback', async (req, res) => {
   }
   try {
     const redirectUri = `${req.protocol}://${req.get('host')}/api/youtube/callback`;
-    await youtubeService.handleOAuthCallback(code, redirectUri);
+    await youtubeService().handleOAuthCallback(code, redirectUri);
     res.redirect('/?yt=connected');
   } catch (err) {
     res.redirect(`/?yt_error=${encodeURIComponent(err.message)}`);
@@ -303,7 +251,7 @@ app.get('/api/youtube/callback', async (req, res) => {
 
 app.get('/api/youtube/channel', async (req, res) => {
   try {
-    const stats = await youtubeService.getChannelStats();
+    const stats = await youtubeService().getChannelStats();
     res.json({ success: true, channel: stats });
   } catch (err) {
     res.status(400).json({ success: false, error: err.message });
@@ -313,12 +261,12 @@ app.get('/api/youtube/channel', async (req, res) => {
 app.post('/api/youtube/upload', upload.single('video'), async (req, res) => {
   try {
     const { title, description, tags, privacyStatus, isShort, mediaBase64, fileName, uploadedPath } = req.body;
-    let targetFile = req.file ? req.file.path : (uploadedPath ? path.join(__dirname, uploadedPath.replace(/^\//, '')) : null);
+    let targetFile = req.file ? req.file.path : resolveVideo(uploadedPath);
 
     if (!targetFile && mediaBase64 && fileName) {
       const base64Data = mediaBase64.replace(/^data:([A-Za-z-+/0-9]+);base64,/, '');
-      const uniqueName = `yt_${Date.now()}_${fileName.replace(/\s+/g, '_')}`;
-      targetFile = path.join(__dirname, 'uploads', uniqueName);
+      const uniqueName = mediaName(req.body.fileName);
+      targetFile = path.join(ensureDirectory(uploadDir), uniqueName);
       fs.writeFileSync(targetFile, Buffer.from(base64Data, 'base64'));
     }
 
@@ -326,7 +274,7 @@ app.post('/api/youtube/upload', upload.single('video'), async (req, res) => {
       return res.status(400).json({ success: false, error: 'Please select a video file to upload to YouTube.' });
     }
 
-    const result = await youtubeService.uploadVideo({
+    const result = await youtubeService().uploadVideo({
       filePath: targetFile,
       title: title || 'AI & Digital Marketing Update #Shorts',
       description: description || 'Automated upload by Altron Agent',
@@ -343,7 +291,7 @@ app.post('/api/youtube/upload', upload.single('video'), async (req, res) => {
 
 app.get('/api/youtube/comments/:videoId', async (req, res) => {
   try {
-    const comments = await youtubeService.getLatestComments(req.params.videoId);
+    const comments = await youtubeService().getLatestComments(req.params.videoId);
     res.json({ success: true, comments });
   } catch (err) {
     res.status(400).json({ success: false, error: err.message });
@@ -353,7 +301,7 @@ app.get('/api/youtube/comments/:videoId', async (req, res) => {
 app.post('/api/youtube/reply', async (req, res) => {
   try {
     const { parentId, replyText } = req.body;
-    const data = await youtubeService.replyToComment(parentId, replyText);
+    const data = await youtubeService().replyToComment(parentId, replyText);
     res.json({ success: true, reply: data });
   } catch (err) {
     res.status(400).json({ success: false, error: err.message });
@@ -364,7 +312,7 @@ app.get('/api/youtube/research', async (req, res) => {
   try {
     const q = req.query.q || 'digital marketing AI tools';
     const ccOnly = req.query.cc === 'true';
-    const results = await youtubeService.researchTopics(q, ccOnly);
+    const results = await youtubeService().researchTopics(q, ccOnly);
     res.json({ success: true, query: q, creativeCommonsOnly: ccOnly, results });
   } catch (err) {
     res.status(400).json({ success: false, error: err.message });
@@ -375,8 +323,8 @@ app.get('/api/youtube/research', async (req, res) => {
 app.post('/api/facebook/connect-token', async (req, res) => {
   try {
     const { token } = req.body;
-    const saved = await facebookService.connectWithToken(token);
-    res.json({ success: true, data: saved });
+    const saved = await facebookService().connectWithToken(token);
+    res.json({ success: true, data: { pageName: saved.pageName, userName: saved.userName, pageId: saved.pageId } });
   } catch (err) {
     res.status(400).json({ success: false, error: err.message });
   }
@@ -384,8 +332,9 @@ app.post('/api/facebook/connect-token', async (req, res) => {
 
 app.get('/api/facebook/status', async (req, res) => {
   try {
-    const status = await facebookService.getPageStatus();
-    res.json({ success: true, ...status });
+    const status = await facebookService().getPageStatus();
+    const { connected, page, instagramAccountId, error } = status;
+    res.json({ success: true, connected, page, instagramAccountId, error });
   } catch (err) {
     res.status(400).json({ success: false, error: err.message });
   }
@@ -397,7 +346,7 @@ app.post('/api/facebook/upload', upload.single('video'), async (req, res) => {
     if (!req.file) {
       return res.status(400).json({ success: false, error: 'Please select a video file (.mp4) to upload to Facebook.' });
     }
-    const result = await facebookService.uploadVideoToPage({
+    const result = await facebookService().uploadVideoToPage({
       filePath: req.file.path,
       title: title || req.file.originalname,
       description: description || ''
@@ -411,7 +360,7 @@ app.post('/api/facebook/upload', upload.single('video'), async (req, res) => {
 app.post('/api/instagram/upload', async (req, res) => {
   try {
     const { videoUrl, caption } = req.body;
-    const result = await facebookService.uploadReelToInstagram({ videoUrl, caption });
+    const result = await facebookService().uploadReelToInstagram({ videoUrl, caption });
     res.json({ success: true, published: result });
   } catch (err) {
     res.status(400).json({ success: false, error: err.message });
@@ -448,7 +397,7 @@ app.post('/api/video/edit', upload.fields([{ name: 'video', maxCount: 1 }, { nam
       videoJobs.delete(oldestKey);
     }
 
-    const jobId = `job_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
+    const jobId = 'job_' + randomUUID();
     videoJobs.set(jobId, {
       jobId,
       status: 'running',
@@ -470,7 +419,7 @@ app.post('/api/video/edit', upload.fields([{ name: 'video', maxCount: 1 }, { nam
         if (!inputPath && cleanUrl) {
           if (/(youtube\.com|youtu\.be|instagram\.com|facebook\.com|fb\.watch)/i.test(cleanUrl)) {
             updateJob({ stage: 'downloading', percent: 10, message: 'Downloading video via yt-dlp...' });
-            inputPath = await videoEditorService.downloadVideoWithYtDlp(cleanUrl, uploadDir, {
+            inputPath = await videoEditorService().downloadVideoWithYtDlp(cleanUrl, uploadDir, {
               startTime: Number(startTime) || 0,
               duration: Number(duration) || 0
             });
@@ -487,7 +436,7 @@ app.post('/api/video/edit', upload.fields([{ name: 'video', maxCount: 1 }, { nam
               throw new Error('This URL points to a webpage (HTML), not a direct .mp4 video file.');
             }
             const arrayBuf = await dlRes.arrayBuffer();
-            const dlPath = path.join(uploadDir, `url_${Date.now()}.mp4`);
+            const dlPath = path.join(ensureDirectory(uploadDir), `url_${randomUUID()}.mp4`);
             fs.writeFileSync(dlPath, Buffer.from(arrayBuf));
             inputPath = dlPath;
           }
@@ -501,7 +450,7 @@ app.post('/api/video/edit', upload.fields([{ name: 'video', maxCount: 1 }, { nam
           try {
             updateJob({ stage: 'generating_voice', percent: 30, message: 'Generating Hindi AI Voiceover...' });
             dubbedScript = hindiScriptText.trim();
-            const dubAudio = await hindiDubbingService.generateHindiVoice(dubbedScript, hindiVoice);
+            const dubAudio = await hindiDubbingService().generateHindiVoice(dubbedScript, hindiVoice);
             customAudioPath = dubAudio.filePath;
           } catch (dubErr) {
             dubbingWarning = `Hindi TTS failed (${dubErr.message}); video edited with original/muted audio.`;
@@ -509,9 +458,9 @@ app.post('/api/video/edit', upload.fields([{ name: 'video', maxCount: 1 }, { nam
         } else if (!customAudioPath && (autoTranslateHindi === 'true' || autoTranslateHindi === true)) {
           try {
             updateJob({ stage: 'translating_hindi', percent: 25, message: 'Translating English audio to Hindi script (Gemini)...' });
-            dubbedScript = await hindiDubbingService.translateVideoAudioToHindiScript(inputPath);
+            dubbedScript = await hindiDubbingService().translateVideoAudioToHindiScript(inputPath);
             updateJob({ stage: 'generating_voice', percent: 40, message: 'Generating Hindi AI Voice (Edge-TTS)...' });
-            const dubAudio = await hindiDubbingService.generateHindiVoice(dubbedScript, hindiVoice);
+            const dubAudio = await hindiDubbingService().generateHindiVoice(dubbedScript, hindiVoice);
             customAudioPath = dubAudio.filePath;
           } catch (dubErr) {
             dubbingWarning = `Auto Hindi Dub skipped (${dubErr.message}); video edited without dubbing.`;
@@ -519,7 +468,7 @@ app.post('/api/video/edit', upload.fields([{ name: 'video', maxCount: 1 }, { nam
         }
 
         updateJob({ stage: 'editing_ffmpeg', percent: 45, message: 'Editing video with FFmpeg (0%)...' });
-        const edited = await videoEditorService.processVideo({
+        const edited = await videoEditorService().processVideo({
           inputPath,
           customAudioPath,
           muteAudio: muteAudio === 'true' || muteAudio === true,
@@ -560,7 +509,7 @@ app.post('/api/video/edit', upload.fields([{ name: 'video', maxCount: 1 }, { nam
 app.get('/api/stock/videos', async (req, res) => {
   try {
     const query = req.query.q || 'technology digital marketing';
-    const data = await stockVideoService.searchStockVideos(query);
+    const data = await stockVideoService().searchStockVideos(query);
     res.json({ success: true, ...data });
   } catch (err) {
     res.status(400).json({ success: false, error: err.message });
@@ -572,7 +521,7 @@ app.post('/api/voice/edge-tts', async (req, res) => {
   try {
     const { text, voice } = req.body;
     if (!text) return res.status(400).json({ success: false, error: 'Text is required.' });
-    const audio = await hindiDubbingService.generateHindiVoice(text, voice);
+    const audio = await hindiDubbingService().generateHindiVoice(text, voice);
     res.json({ success: true, audio });
   } catch (err) {
     res.status(400).json({ success: false, error: err.message });
@@ -585,11 +534,11 @@ app.post('/api/voice/speak', async (req, res) => {
     const { text, voiceId } = req.body;
     if (!text) return res.status(400).json({ success: false, error: 'Text is required.' });
     try {
-      const audioBuffer = await elevenLabsService.synthesizeSpeech(text, voiceId);
+      const audioBuffer = await elevenLabsService().synthesizeSpeech(text, voiceId);
       res.setHeader('Content-Type', 'audio/mpeg');
       return res.send(audioBuffer);
     } catch (_) {
-      const fallback = await hindiDubbingService.generateHindiVoice(text, 'hi-IN-MadhurNeural');
+      const fallback = await hindiDubbingService().generateHindiVoice(text, 'hi-IN-MadhurNeural');
       const buf = fs.readFileSync(fallback.filePath);
       res.setHeader('Content-Type', 'audio/mpeg');
       return res.send(buf);
@@ -611,41 +560,25 @@ app.get('/api/meta/verify', async (req, res) => {
     ]);
     const me = await meRes.json();
     const accounts = await accRes.json();
-    res.json({ valid: !me.error, me, accounts });
+    const pages = (accounts.data || []).map(({ id, name, instagram_business_account }) => ({ id, name, instagram_business_account }));
+    res.json({ valid: !me.error, me: { id: me.id, name: me.name }, accounts: { data: pages } });
   } catch (err) {
     res.status(500).json({ valid: false, error: err.message });
   }
 });
 
-app.get('/api/status', (req, res) => {
-  res.json({
-    agent: "Ultron",
-    owner: process.env.OWNER_NAME || "Hemant Rathore",
-    channel_id: process.env.YOUTUBE_CHANNEL_ID || "UC8b0RByjt3Hf0-3YwMmZkZw",
-    facebook_user_id: process.env.FACEBOOK_USER_ID || null,
-    meta_token_configured: Boolean(process.env.META_ACCESS_TOKEN),
-    youtube_oauth_configured: fs.existsSync(path.join(DB_DIR, 'client_secret.json')),
-    youtube_authorized: youtubeService.isAuthenticated(),
-    status: "ONLINE",
-    port: PORT,
-    timestamp: new Date().toISOString()
-  });
+// Keep parser and storage errors useful without returning local paths or stack traces.
+app.use((error, req, res, next) => {
+  if (res.headersSent) return next(error);
+  const status = error.code === 'LIMIT_FILE_SIZE' ? 413 : (error.status || 500);
+  const message = status === 413 ? 'Request too large.' : status === 400 ? 'Invalid request.' : 'Request failed.';
+  res.status(status).json({ success: false, error: message });
 });
 
 module.exports = app;
 
-process.on('uncaughtException', (err) => console.error('Uncaught Exception:', err));
-process.on('unhandledRejection', (err) => console.error('Unhandled Rejection:', err));
-
-if (require.main === module) {
-  const server = app.listen(PORT, () => {
-    console.log(`\n==================================================`);
-    console.log(`⚡ ALTRON (JARVIS) Core Server is Running!`);
-    console.log(`👑 Owner: Hemant Rathore`);
-    console.log(`📺 YouTube Channel: UC8b0RByjt3Hf0-3YwMmZkZw`);
-    console.log(`🌐 Live Dashboard: http://localhost:${PORT}`);
-    console.log(`==================================================\n`);
+if (require.main === module && !onVercel) {
+  app.listen(PORT, '127.0.0.1', () => {
+    console.log('ALTRON dashboard running on http://127.0.0.1:' + PORT);
   });
-  server.requestTimeout = 0;
-  server.headersTimeout = 0;
 }

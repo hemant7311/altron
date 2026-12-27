@@ -1,15 +1,14 @@
 const path = require('path');
 const fs = require('fs');
+const { randomUUID } = require('node:crypto');
+const { uploadDir, ensureDirectory, findFfmpeg } = require('./runtimePaths');
 const ffmpeg = require('fluent-ffmpeg');
-const ffmpegPath = require('ffmpeg-static');
+const ffmpegPath = findFfmpeg();
 const { EdgeTTS } = require('node-edge-tts');
 
 ffmpeg.setFfmpegPath(ffmpegPath);
 
-const DUBS_DIR = path.join(__dirname, 'uploads', 'dubs');
-if (!fs.existsSync(DUBS_DIR)) {
-  fs.mkdirSync(DUBS_DIR, { recursive: true });
-}
+const DUBS_DIR = path.join(uploadDir, 'dubs');
 
 /**
  * Generates a free Hindi AI voiceover MP3 using Microsoft Edge-TTS.
@@ -23,8 +22,8 @@ async function generateHindiVoice(text, voice = 'hi-IN-MadhurNeural') {
 
   const allowedVoices = ['hi-IN-MadhurNeural', 'hi-IN-SwaraNeural'];
   const selectedVoice = allowedVoices.includes(voice) ? voice : 'hi-IN-MadhurNeural';
-  const outName = `dub_${Date.now()}.mp3`;
-  const outPath = path.join(DUBS_DIR, outName);
+  const outName = `dub_${randomUUID()}.mp3`;
+  const outPath = path.join(ensureDirectory(DUBS_DIR), outName);
 
   const tts = new EdgeTTS({
     voice: selectedVoice,
@@ -59,7 +58,7 @@ async function generateHindiVoice(text, voice = 'hi-IN-MadhurNeural') {
  */
 function extractAudioToMp3(videoPath) {
   return new Promise((resolve, reject) => {
-    const outPath = path.join(DUBS_DIR, `src_${Date.now()}.mp3`);
+    const outPath = path.join(ensureDirectory(DUBS_DIR), `src_${randomUUID()}.mp3`);
     ffmpeg(videoPath)
       .noVideo()
       .audioChannels(1)

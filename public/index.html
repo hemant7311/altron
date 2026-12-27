@@ -2,14 +2,9 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>ALTRON - Autonomous Executive AI Agent</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ALTRON | Career and content tools</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚡</text></svg>">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-  <script src="https://unpkg.com/lucide@latest"></script>
-
   <style>
     :root {
       --bg: #0b0f19;
@@ -26,7 +21,7 @@
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
-      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-family: system-ui, sans-serif;
       background: radial-gradient(circle at 50% 0%, #1e1b4b 0%, var(--bg) 65%);
       color: var(--text-main);
       min-height: 100vh;
@@ -93,62 +88,28 @@
       letter-spacing: 0.5px;
     }
 
-    .pulse-badge {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      background: rgba(16, 185, 129, 0.15);
-      border: 1px solid rgba(16, 185, 129, 0.4);
-      color: var(--accent-green);
-      font-size: 12px;
-      font-weight: 700;
-      padding: 6px 14px;
-      border-radius: 999px;
-    }
-
-    .pulse-dot {
-      width: 8px;
-      height: 8px;
-      background: var(--accent-green);
-      border-radius: 50%;
-      animation: pulse 1.8s infinite;
-    }
-
-    @keyframes pulse {
-      0% { transform: scale(0.9); opacity: 0.7; }
-      50% { transform: scale(1.3); opacity: 1; }
-      100% { transform: scale(0.9); opacity: 0.7; }
-    }
-
-    /* Verified Profile Bar */
-    .profile-bar {
-      background: rgba(15, 23, 42, 0.85);
-      border: 1px solid rgba(6, 182, 212, 0.3);
-      border-radius: 16px;
-      padding: 12px 18px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-
-    .profile-user {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .profile-meta span {
-      display: inline-block;
-      margin-right: 12px;
-      font-size: 12px;
-      color: #94a3b8;
-    }
-
-    .profile-meta b {
-      color: #fff;
-    }
+    [hidden] { display: none !important; }
+    #serverState { font-size: 13px; color: var(--text-muted); }
+    #serverState::before { content: ''; display: inline-block; width: 8px; height: 8px;
+      margin-right: 8px; border-radius: 50%; background: currentColor; }
+    #serverState[data-online=true] { color: #5de2bd; }
+    #serverState[data-online=false] { color: #ffd374; }
+    #controlLink, #retry, .preview-box a { color: #74e2ff; margin-left: 12px; font-weight: 600; }
+    #retry { background: none; border: 0; cursor: pointer; text-decoration: underline; }
+    #modeNote { font-size: 13px; color: #b1c0d5; }
+    #localTools { display: grid; gap: 16px; }
+    .card label { font-size: 13px; color: #b1c0d5; }
+    .card .input-field { flex: none; min-width: 0; font-size: 15px; }
+    .card .preview-box { font: 14px/1.6 system-ui, sans-serif; min-height: 112px; }
+    .card, .command-box input, .uploader-card, .logo-group { min-width: 0; }
+    .card .card-btn { background: var(--tool); color: #0b0f19; }
+    svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+    .card svg { color: var(--tool); }
+    .preview-box { overflow-wrap: anywhere; }
+    .preview-box a { display: inline-block; margin: 12px 18px 0 0; }
+    .command-box:focus-within { border-color: var(--accent-cyan); }
+    .btn-mic.listening { box-shadow: 0 0 14px #ef4444; }
+    .card-btn:focus-visible, button:focus-visible, a:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 
     /* Voice / Command Bar */
     .command-box {
@@ -190,7 +151,7 @@
     .btn-mic.listening {
       background: #ef4444;
       color: #fff;
-      animation: pulse 1s infinite;
+
     }
 
     .btn-send {
@@ -279,7 +240,7 @@
       border: 1px solid rgba(255, 255, 255, 0.05);
       border-radius: 12px;
       padding: 14px;
-      font-family: 'JetBrains Mono', monospace;
+      font-family: ui-monospace, monospace;
       font-size: 12px;
       color: #cbd5e1;
       min-height: 120px;
@@ -355,7 +316,11 @@
     @media (max-width: 640px) {
       body { padding: 10px; }
       header { flex-direction: column; align-items: flex-start; }
-      .action-grid { grid-template-columns: 1fr; }
+      .action-grid { grid-template-columns: minmax(0, 1fr); }
+      .command-box { padding: 8px; gap: 6px; }
+      .btn-send { padding: 12px; }
+      .btn-send svg { display: none; }
+      .input-field { max-width: 100%; }
     }
   </style>
 </head>
@@ -366,64 +331,73 @@
     <header>
       <div class="logo-group">
         <div class="core-avatar">
-          <i data-lucide="cpu" style="color: #fff;"></i>
+          <svg viewBox="0 0 24 24"><path d="M2 20 12 3l10 17h-6l-4-7-4 7z"/></svg>
         </div>
         <div class="logo-text">
           <h1>ALTRON AGENT</h1>
-          <p>Autonomous Social & Career Operator</p>
+          <p>Career &amp; content workspace</p>
         </div>
       </div>
-      <div class="pulse-badge">
-        <div class="pulse-dot"></div>
-        <span>AUTONOMOUS ACTIVE</span>
+      <div>
+        <span id="serverState" role="status">Connecting…</span>
+        <button id="retry" hidden onclick="checkStatus()">Retry</button>
+        <a id="controlLink" hidden rel="noreferrer">Open private dashboard ↗</a>
       </div>
     </header>
 
-    <!-- Verified Owner Profile Bar -->
-    <div class="profile-bar">
-      <div class="profile-user">
-        <i data-lucide="shield-check" style="color: var(--accent-cyan); width: 22px;"></i>
-        <div>
-          <b style="font-size: 15px;">Hemant Rathore</b>
-          <span style="font-size: 12px; color: var(--accent-cyan); margin-left: 8px;">Full Stack & Digital Marketing Specialist</span>
-        </div>
-      </div>
-      <div class="profile-meta">
-        <span>📞 <b>+91-9458747211</b></span>
-        <span>✉️ <b>hemantrathorehr4321@gmail.com</b></span>
-        <span>📺 YouTube: <b style="color: #ef4444;">UC8b0RByjt3Hf0-3YwMmZkZw</b></span>
-      </div>
-    </div>
-
-    <!-- Live Natural Language + Real JARVIS Voice Interaction Bar -->
     <div class="command-box">
-      <button class="btn-mic" id="micBtn" onclick="toggleVoiceRecognition()" title="Click to speak command with your voice">
-        <i data-lucide="mic" style="width: 20px;"></i>
+      <button class="btn-mic" id="micBtn" onclick="toggleVoiceRecognition()" aria-label="Speak a Hindi command" title="Speak a Hindi command">
+        <svg viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M9 22h6"/></svg>
       </button>
-      <input type="text" id="userCommand" placeholder="Ask or command Ultron in Hindi/English (e.g. 'अल्ट्रॉन, अभी क्या क्या काम हुआ है?' or 'आज का कंटेंट तैयार करो')..." onkeydown="if(event.key==='Enter') executeCommand()">
+      <input type="text" id="userCommand" maxlength="250" aria-label="Command" placeholder="Try Jobs: SEO or Reel: AI" onkeydown="if(event.key==='Enter') executeCommand()">
       <button class="btn-send" onclick="executeCommand()">
-        <span>Execute</span>
-        <i data-lucide="arrow-right" style="width: 16px;"></i>
+        <span>Run</span>
+        <svg viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></svg>
       </button>
     </div>
 
+    <section class="action-grid" aria-label="Quick tools">
+      <section class="card" style="--tool:#5de2bd">
+        <h2 class="card-title"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="14" rx="3"/><path d="M8 7V4h8v3M3 12q9 4 18 0M12 13v3"/></svg>Job search</h2>
+        <label for="jobRole">Job title or skill</label>
+        <input class="input-field" id="jobRole" maxlength="120" value="Digital Marketing Executive">
+        <button class="card-btn" onclick="searchJobs()">Find job links</button>
+        <div class="preview-box" aria-live="polite" id="jobBox">Open a search on LinkedIn or Indeed, then review each job before applying.</div>
+      </section>
+
+      <section class="card" style="--tool:#58d8f1">
+        <h2 class="card-title"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M3 9h18M8 3l3 6M14 3l3 6M10 12l5 2.5-5 2.5z"/></svg>Reel planner</h2>
+        <label for="reelTopic">Topic for your Hindi script</label>
+        <input class="input-field" id="reelTopic" maxlength="120" value="Local SEO">
+        <button class="card-btn" onclick="generateDailyContent()">Draft a reel</button>
+        <div class="preview-box" aria-live="polite" lang="hi" id="contentBox">Get a hook, script and caption from a Hindi template. Edit the draft before recording.</div>
+      </section>
+
+      <section class="card" style="--tool:#b5a5ff">
+        <h2 class="card-title"><svg viewBox="0 0 24 24"><path d="M5 18H3V4h18v14H10l-5 4zM7 9h10M7 13h6"/></svg>Interview reply</h2>
+        <label for="interviewRole">Position offered</label>
+        <input class="input-field" id="interviewRole" maxlength="120" value="Marketing Executive">
+        <button class="card-btn" onclick="draftInterview()">Draft a reply</button>
+        <div class="preview-box" aria-live="polite" id="whatsappBox">Prepare a reply to a recruiter. You choose when to send it and confirm a time.</div>
+      </section>
+    </section>
+
+    <p id="modeNote">Account connections, uploads and publishing are private. These tools only prepare searches and drafts.</p>
+    <div id="localTools" hidden>
     <!-- YouTube Live Automation Hub -->
     <div class="uploader-card" style="border-color: rgba(239, 68, 68, 0.35);">
       <div class="card-header">
         <div class="card-title">
-          <i data-lucide="youtube" style="color: #ef4444;"></i>
-          <span>YouTube Live Automation Hub (UC8b0RByjt3Hf0-3YwMmZkZw)</span>
+          <span>YouTube Live Automation Hub</span>
         </div>
         <span id="ytAuthBadge" style="font-size: 11px; background: rgba(239, 68, 68, 0.15); color: #ef4444; padding: 4px 10px; border-radius: 6px; font-weight: 700;">Checking OAuth...</span>
       </div>
 
       <div class="form-row">
         <a href="/api/youtube/auth" class="card-btn" style="flex:1; text-decoration:none; background:#ef4444; color:#fff;">
-          <i data-lucide="link" style="width: 16px;"></i>
           <span>1. Connect YouTube Channel (Google OAuth)</span>
         </a>
         <button class="card-btn btn-cyan" style="flex:1;" onclick="fetchYouTubeChannel()">
-          <i data-lucide="bar-chart-2" style="width: 16px;"></i>
           <span>2. Fetch Live Channel Stats & Videos</span>
         </button>
       </div>
@@ -440,7 +414,6 @@
       <input type="text" id="ytDescInput" class="input-field" placeholder="Video Description & Hashtags (e.g. #AIUpdates #DigitalMarketing)">
 
       <button class="card-btn" style="background: #dc2626; color: #fff;" onclick="uploadDirectToYouTube()">
-        <i data-lucide="upload" style="width: 18px;"></i>
         <span>3. Upload Video Directly to YouTube</span>
       </button>
 
@@ -452,14 +425,13 @@
     <div class="uploader-card" style="border-color: rgba(59, 130, 246, 0.35);">
       <div class="card-header">
         <div class="card-title">
-          <i data-lucide="share-2" style="color: #3b82f6;"></i>
           <span>Facebook Page Live Automation</span>
         </div>
         <span id="fbAuthBadge" style="font-size: 11px; background: rgba(239, 68, 68, 0.15); color: #ef4444; padding: 4px 10px; border-radius: 6px; font-weight: 700;">○ Not Connected</span>
       </div>
 
       <div class="form-row">
-        <input type="text" id="fbTokenInput" class="input-field" placeholder="Paste fresh Meta Access Token here...">
+        <input type="password" autocomplete="off" id="fbTokenInput" class="input-field" placeholder="Paste fresh Meta Access Token here...">
         <button class="card-btn" style="flex:0 0 auto; width:auto; padding:10px 18px; background:#2563eb; color:#fff;" onclick="connectFacebookToken()">
           <span>1. Connect Page</span>
         </button>
@@ -472,7 +444,6 @@
       <input type="text" id="fbDescInput" class="input-field" placeholder="Video Description & Hashtags...">
 
       <button class="card-btn" style="background: #1d4ed8; color: #fff;" onclick="uploadDirectToFacebook()">
-        <i data-lucide="upload" style="width: 18px;"></i>
         <span>2. Upload Video Directly to Facebook Page</span>
       </button>
 
@@ -483,7 +454,6 @@
     <div class="uploader-card" style="border-color: rgba(245, 158, 11, 0.35);">
       <div class="card-header">
         <div class="card-title">
-          <i data-lucide="scissors" style="color: #f59e0b;"></i>
           <span>Auto Video Editor Studio (Shorts & Reels)</span>
         </div>
         <span style="font-size: 11px; background: rgba(245, 158, 11, 0.15); color: #f59e0b; padding: 4px 10px; border-radius: 6px; font-weight: 700;">FFmpeg Ready</span>
@@ -522,15 +492,12 @@
 
       <div class="form-row">
         <button class="card-btn" style="flex:1; background: #f59e0b; color: #000;" onclick="runAutoVideoEdit()">
-          <i data-lucide="wand-2" style="width: 18px;"></i>
           <span>Auto-Edit Video Now</span>
         </button>
         <button class="card-btn btn-cyan" style="flex:1;" onclick="findCreativeCommonsVideos()">
-          <i data-lucide="search" style="width: 18px;"></i>
           <span>Find Copyright-Free (CC) Trends</span>
         </button>
         <button class="card-btn btn-green" style="flex:1;" onclick="searchFreeStockVideos()">
-          <i data-lucide="film" style="width: 18px;"></i>
           <span>Free Stock Videos (Pexels/Pixabay)</span>
         </button>
       </div>
@@ -542,108 +509,46 @@
     <div class="uploader-card">
       <div class="card-header">
         <div class="card-title">
-          <i data-lucide="upload-cloud" style="color: var(--accent-cyan);"></i>
           <span>Media & Post Upload Hub (YouTube Shorts, Reels, Facebook)</span>
         </div>
-        <span style="font-size: 11px; background: rgba(6, 182, 212, 0.15); color: var(--accent-cyan); padding: 4px 8px; border-radius: 6px;">Direct & Review Workflow</span>
+        <span style="font-size: 11px; background: rgba(6, 182, 212, 0.15); color: var(--accent-cyan); padding: 4px 8px; border-radius: 6px;">Local review</span>
       </div>
       <p style="font-size: 13px; color: var(--text-muted);">
-        Upload video or post from your system, select target platforms, and choose whether to review first or publish directly.
+        Save a draft with its platforms for review before publishing.
       </p>
 
       <div class="form-row">
         <input type="file" id="mediaFileInput" class="input-field" accept="image/*,video/*" style="padding-top: 8px;">
         <input type="text" id="postTitleInput" class="input-field" placeholder="Post Title / Topic (e.g. 3 AI Tools for Marketers)">
       </div>
-      <input type="text" id="postCaptionInput" class="input-field" placeholder="Caption & Hashtags (optional - Ultron can auto-enhance with AI)...">
+      <input type="text" id="postCaptionInput" class="input-field" placeholder="Caption & Hashtags (optional)">
 
       <div class="checkbox-group">
         <span>Publish to:</span>
-        <label><input type="checkbox" id="chkYouTube" checked> YouTube (Channel: UC8b0RByjt...)</label>
+        <label><input type="checkbox" id="chkYouTube" checked> YouTube</label>
         <label><input type="checkbox" id="chkInstagram" checked> Instagram Reels</label>
         <label><input type="checkbox" id="chkFacebook" checked> Facebook Page</label>
-        <label style="margin-left: auto; color: var(--accent-orange);"><input type="checkbox" id="chkAutoPublish"> Publish Directly (Unchecked = Review First)</label>
       </div>
 
       <button class="card-btn btn-cyan" onclick="uploadAndDistributeMedia()">
-        <i data-lucide="send" style="width: 18px;"></i>
-        <span>Queue & Distribute Media</span>
+        <span>Save to review queue</span>
       </button>
       <div class="preview-box" id="uploadStatusBox" style="min-height: 60px; max-height: 120px;">Upload queue ready. Select file or post content above.</div>
     </div>
 
-    <!-- Core Action Cards -->
-    <div class="action-grid">
-      <!-- Card 1: Social Media Generator -->
-      <div class="card">
-        <div class="card-header">
-          <div class="card-title">
-            <i data-lucide="play-circle" style="color: var(--accent-cyan);"></i>
-            <span>YouTube & Social Engine</span>
-          </div>
-          <span style="font-size: 11px; background: rgba(6, 182, 212, 0.15); color: var(--accent-cyan); padding: 4px 8px; border-radius: 6px;">AI & Marketing</span>
-        </div>
-        <p style="font-size: 13px; color: var(--text-muted);">
-          Generates high-retention viral scripts for YouTube Shorts, Reels, and Facebook community posts.
-        </p>
-        <button class="card-btn btn-cyan" onclick="generateDailyContent()">
-          <i data-lucide="wand-2" style="width: 18px;"></i>
-          <span>Generate Today's Viral Package</span>
-        </button>
-        <div class="preview-box" id="contentBox">Click above to generate daily AI marketing content...</div>
-      </div>
-
-      <!-- Card 2: Auto Job Hunter -->
-      <div class="card">
-        <div class="card-header">
-          <div class="card-title">
-            <i data-lucide="crosshair" style="color: var(--accent-green);"></i>
-            <span>Auto Job Hunter Bot</span>
-          </div>
-          <span style="font-size: 11px; background: rgba(16, 185, 129, 0.15); color: var(--accent-green); padding: 4px 8px; border-radius: 6px;">1-Click Apply</span>
-        </div>
-        <p style="font-size: 13px; color: var(--text-muted);">
-          Scans & auto-applies on <b>LinkedIn, Indeed, WorkIndia, and Apna</b> with Hemant's resume.
-        </p>
-        <button class="card-btn btn-green" onclick="triggerAutoApply()">
-          <i data-lucide="send" style="width: 18px;"></i>
-          <span>Run 1-Click Auto-Apply Sweep</span>
-        </button>
-        <div class="preview-box" id="jobBox">Ready to scan matched jobs in Full Stack & Digital Marketing...</div>
-      </div>
-
-      <!-- Card 3: WhatsApp & Calendar -->
-      <div class="card">
-        <div class="card-header">
-          <div class="card-title">
-            <i data-lucide="calendar" style="color: var(--accent-purple);"></i>
-            <span>WhatsApp & Interview Desk</span>
-          </div>
-          <span style="font-size: 11px; background: rgba(139, 92, 246, 0.15); color: var(--accent-purple); padding: 4px 8px; border-radius: 6px;">Calendar Sync</span>
-        </div>
-        <p style="font-size: 13px; color: var(--text-muted);">
-          Processes recruiter inbound WhatsApp chats and books verified slots in Google Calendar.
-        </p>
-        <button class="card-btn btn-purple" onclick="testRecruiterMessage()">
-          <i data-lucide="message-square" style="width: 18px;"></i>
-          <span>Test Recruiter Inquiry & Auto-Book</span>
-        </button>
-        <div class="preview-box" id="whatsappBox">Interview slots sync automatically on incoming message...</div>
-      </div>
     </div>
 
     <!-- Live Execution Logs -->
     <div class="log-card">
       <div class="log-header">
-        <span><i data-lucide="terminal" style="width: 16px; display: inline-block; vertical-align: middle;"></i> Autonomous Execution Feed</span>
+        <span>Activity</span>
         <small id="clock" style="color: var(--text-muted); font-family: monospace;"></small>
       </div>
-      <div class="preview-box" id="systemFeed" style="max-height: 140px;">[ALTRON]: Initialized and listening on live server. All modules standby.</div>
+      <div class="preview-box" id="systemFeed" aria-live="polite" style="max-height: 140px;">Type a command or use the microphone to speak in Hindi.</div>
     </div>
   </div>
 
   <script>
-    lucide.createIcons();
 
     function updateClock() {
       const now = new Date();
@@ -653,20 +558,23 @@
     updateClock();
 
     async function speakText(text) {
-      try {
-        const res = await fetch('/api/voice/speak', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ text })
-        });
-        if (res.ok) {
-          const blob = await res.blob();
-          const url = URL.createObjectURL(blob);
-          const audio = new Audio(url);
-          audio.play();
-          return;
-        }
-      } catch (e) {}
+      if (localMode) {
+        try {
+          const res = await fetch('/api/voice/speak', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ text })
+          });
+          if (res.ok) {
+            const url = URL.createObjectURL(await res.blob());
+            const audio = new Audio(url);
+            const release = () => URL.revokeObjectURL(url);
+            audio.onended = audio.onerror = release;
+            await audio.play().catch(error => { release(); throw error; });
+            return;
+          }
+        } catch { /* Use the browser voice below. */ }
+      }
 
       if ('speechSynthesis' in window) {
         window.speechSynthesis.cancel();
@@ -680,7 +588,7 @@
     function log(msg) {
       const feed = document.getElementById('systemFeed');
       const time = new Date().toLocaleTimeString();
-      feed.innerHTML = `[${time}] ${msg}\n` + feed.innerHTML;
+      feed.textContent = (`[${time}] ${msg}\n` + feed.textContent).slice(0, 5000);
     }
 
     // --- Voice Recognition Integration ---
@@ -732,92 +640,105 @@
       }
     }
 
-    // --- Intelligent Command Execution (Calls Backend AI Chat) ---
-    async function executeCommand() {
-      const input = document.getElementById('userCommand');
-      const cmd = input.value.trim();
-      if (!cmd) return;
+    let localMode = false;
+    const byId = id => document.getElementById(id);
 
-      log(`Executing Command: "${cmd}"`);
+    async function api(path, body) {
+      const response = await fetch(path, {
+        ...(body && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
+        signal: AbortSignal.timeout(12000)
+      });
+      if (!response.ok) throw new Error('Request failed (' + response.status + '). Please try again.');
+      return response.json();
+    }
 
+    async function checkStatus() {
+      const badge = byId('serverState');
+      badge.textContent = 'Connecting…';
       try {
-        const res = await fetch('/api/chat', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ message: cmd })
-        });
-        const data = await res.json();
-        
-        log(`🤖 Ultron: ${data.reply}`);
-        speakText(data.reply);
-
-        if (data.action === "GENERATE_CONTENT") {
-          document.getElementById('contentBox').innerText = JSON.stringify(data.data, null, 2);
-        } else if (data.action === "AUTO_APPLY") {
-          document.getElementById('jobBox').innerText = JSON.stringify(data.data, null, 2);
-        } else if (data.action === "WHATSAPP_SCHEDULE") {
-          document.getElementById('whatsappBox').innerText = JSON.stringify(data.data, null, 2);
+        const status = await api('/api/status');
+        if (status.status !== 'ONLINE') throw new Error('Status unavailable');
+        localMode = status.mode === 'local';
+        badge.textContent = localMode ? 'Local server online' : 'API online';
+        badge.dataset.online = 'true';
+        if (status.control_url) {
+          const url = new URL(status.control_url);
+          if (url.protocol === 'https:' && url.origin !== location.origin) {
+            byId('controlLink').href = url.href;
+            byId('controlLink').hidden = false;
+          }
         }
-      } catch (err) {
-        log("Error executing command: " + err.message);
+        if (localMode) {
+          byId('localTools').hidden = false;
+          byId('modeNote').textContent = 'Local media editor and account tools are available below.';
+          checkYouTubeStatus();
+          checkFacebookStatus();
+        }
+      } catch {
+        badge.textContent = 'API unavailable';
+        badge.dataset.online = 'false';
+        byId('retry').hidden = false;
+        log('Server unavailable. You can still create job search links.');
+        return;
       }
+      byId('retry').hidden = true;
+    }
 
-      input.value = '';
+    function showJobs(role) {
+      const box = byId('jobBox');
+      box.textContent = 'Search for ' + role + '\n';
+      const query = encodeURIComponent(role);
+      for (const [name, url] of [['LinkedIn', 'https://www.linkedin.com/jobs/search/?keywords='], ['Indeed', 'https://in.indeed.com/jobs?q=']]) {
+        const link = document.createElement('a');
+        link.textContent = name + ' ↗';
+        link.href = url + query;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        box.append(link);
+      }
+    }
+
+    function searchJobs() {
+      showJobs(byId('jobRole').value.trim() || 'Digital Marketing Executive');
+    }
+
+    function showDraft(data) {
+      byId('contentBox').textContent = [data.hook, data.script, data.caption].join('\n\n');
     }
 
     async function generateDailyContent() {
-      const box = document.getElementById('contentBox');
-      box.innerText = "⏳ Ultron Brain is drafting viral scripts, hooks and tags...";
-      log("Initiated Daily Content Generation for YouTube & Instagram");
-
+      const box = byId('contentBox');
+      box.textContent = 'Preparing script…';
       try {
-        const res = await fetch('/api/content/generate', { method: 'POST' });
-        const data = await res.json();
-        box.innerText = JSON.stringify(data, null, 2);
-        log("✅ Content package generated successfully!");
-        speakText("हेमंत सर, आज का वायरल कंटेंट पैकेज यूट्यूब और इंस्टाग्राम के लिए तैयार है।");
-      } catch (err) {
-        box.innerText = "Error contacting server: " + err.message;
-      }
+        showDraft(await api('/api/content/generate', { topic: byId('reelTopic').value }));
+      } catch { box.textContent = 'Could not load the script. Check the API connection and retry.'; }
     }
 
-    async function triggerAutoApply() {
-      const box = document.getElementById('jobBox');
-      box.innerText = "⏳ Scanning LinkedIn, Indeed, WorkIndia, Apna with Hemant's Resume...";
-      log("Autonomous Job Sweep Started on 4 portals");
-
+    async function draftInterview() {
+      const box = byId('whatsappBox');
+      box.textContent = 'Preparing reply…';
       try {
-        const res = await fetch('/api/jobs/apply', { method: 'POST' });
-        const data = await res.json();
-        box.innerText = JSON.stringify(data, null, 2);
-        log(`✅ Successfully auto-applied to ${data.total_applied} positions.`);
-        speakText(`हेमंत सर, आपके प्रोफाइल और रिज्यूमे के साथ ${data.total_applied} नौकरियों पर ऑटो-अप्लाई पूरा हो चुका है।`);
-      } catch (err) {
-        box.innerText = "Error submitting applications: " + err.message;
-      }
+        const draft = await api('/api/whatsapp/message', { role: byId('interviewRole').value });
+        box.textContent = draft.reply;
+      } catch { box.textContent = 'Could not load the reply. Check the API connection and retry.'; }
     }
 
-    async function testRecruiterMessage() {
-      const box = document.getElementById('whatsappBox');
-      box.innerText = "⏳ Processing inbound WhatsApp recruiter message...";
-      log("Simulating HR Interview message on WhatsApp");
-
+    async function executeCommand() {
+      const input = byId('userCommand');
+      const message = input.value.trim();
+      if (!message) return;
       try {
-        const res = await fetch('/api/whatsapp/message', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            sender: "Priyanka HR (Growth Scale Media)",
-            text: "Hello Hemant! We reviewed your profile for Full Stack & Digital Marketing. When are you free for an interview call?"
-          })
-        });
-        const data = await res.json();
-        box.innerText = JSON.stringify(data, null, 2);
-        log("✅ WhatsApp reply drafted and Google Calendar slot reserved!");
-        speakText("हेमंत सर, रिक्रूटर को रिप्लाई भेज दिया है और कल दोपहर 3 बजे का इंटरव्यू स्लॉट आपके गूगल कैलेंडर में बुक कर दिया है।");
-      } catch (err) {
-        box.innerText = "Error handling message: " + err.message;
-      }
+        const { reply, action, data } = await api('/api/chat', { message });
+        if (action === 'GENERATE_CONTENT') showDraft(data);
+        if (action === 'JOB_SEARCH') {
+          byId('jobRole').value = data.role;
+          showJobs(data.role);
+        }
+        if (action === 'INTERVIEW_DRAFT') byId('whatsappBox').textContent = data.reply;
+        log(reply);
+        speakText(reply);
+        input.value = '';
+      } catch { log('Could not run the command. Check the API connection and retry.'); }
     }
 
     // --- Media Upload & Distribution Handler (Multipart FormData) ---
@@ -825,7 +746,6 @@
       const fileInput = document.getElementById('mediaFileInput');
       const title = document.getElementById('postTitleInput').value.trim();
       const caption = document.getElementById('postCaptionInput').value.trim();
-      const autoPublish = document.getElementById('chkAutoPublish').checked;
       const statusBox = document.getElementById('uploadStatusBox');
 
       const platforms = [];
@@ -845,7 +765,6 @@
       formData.append('title', title);
       formData.append('caption', caption);
       formData.append('platforms', JSON.stringify(platforms));
-      formData.append('autoPublish', autoPublish);
       if (fileInput.files.length > 0) {
         formData.append('media', fileInput.files[0]);
       }
@@ -856,9 +775,10 @@
           body: formData
         });
         const data = await res.json();
+        if (!res.ok || !data.success) throw new Error(data.error || "Could not save draft.");
         statusBox.innerText = JSON.stringify(data, null, 2);
         log(`✅ Media successfully queued! Status: ${data.post.status}`);
-        speakText(autoPublish ? "Media published directly to your selected channels." : "Media queued for your review before publishing.");
+        speakText("Media queued for your review before publishing.");
       } catch (err) {
         statusBox.innerText = "Upload error: " + err.message;
       }
@@ -949,7 +869,7 @@
         box.innerText = JSON.stringify(data, null, 2);
         if (data.success) {
           log(`✅ Video uploaded to YouTube: ${data.uploaded.url}`);
-          speakText('हेमंत सर, आपका वीडियो यूट्यूब पर सफलतापूर्वक अपलोड हो गया है।');
+          speakText('आपका वीडियो यूट्यूब पर सफलतापूर्वक अपलोड हो गया है।');
         } else {
           log(`❌ YouTube upload error: ${data.error}`);
         }
@@ -958,8 +878,7 @@
       }
     }
 
-    checkYouTubeStatus();
-    checkFacebookStatus();
+    checkStatus();
 
     // --- Facebook Live Automation Functions ---
     async function checkFacebookStatus() {
@@ -1117,7 +1036,7 @@
             break;
           }
 
-          box.innerHTML = `❌ <b>Edit Failed:</b> ${job.error || 'Unknown error'}`;
+          box.textContent = `Edit failed. ${job.error || 'Unknown error'}`;
           break;
         }
       } catch (err) {

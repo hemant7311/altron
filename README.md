@@ -1,12 +1,18 @@
-# ⚡ ALTRON - Autonomous AI Agent (JARVIS / Ultron Persona)
+# ALTRON
 
-An intelligent, 24/7 autonomous agent built in Python that acts as your personal executive operator:
-1. **Social Media Producer**: Plans, writes, and publishes content for **YouTube (Shorts & Long-form)**, **Instagram Reels**, and **Facebook**. Focused on **Digital Marketing** and **Daily AI Updates**.
-2. **Career & Job Hunter**: Automates job discovery and 1-Click / Easy Apply on **LinkedIn**, **Indeed**, **WorkIndia**, and **Apna**.
-3. **WhatsApp & Interview Manager**: Monitors incoming recruiter messages, drafts smart responses, and books interview slots into **Google Calendar**.
-4. **JARVIS Voice Interface**: Gives audible status briefings and voice updates.
+## Web dashboard
 
----
+The repository root is the Vercel project. `vercel.json` serves `public/index.html` directly at `/` and `/index.html`. Express handles `/healthz` and `/api/*` through `server.js`. A cold start does not create directories, seed JSON files or initialize media providers.
+
+- **Public site** offers job search links, Hindi reel templates, interview reply drafts and browser voice commands. These tools do not send messages, apply to jobs or publish media. The old simulated success messages have been removed.
+- **Local workstation** adds media editing, local review queue and account connectors. Run `npm ci`, `npm test` and `npm start` with Node 22 or 24. Open http://127.0.0.1:3000. Keep this development server on loopback. Editing requires the optional FFmpeg binary or an installed FFmpeg available on PATH or via `FFMPEG_BIN`. Uploads are created on demand.
+- **Private V27 dashboard and worker** use the [separate deployment instructions](web/README.md) with persistent storage. To link an existing authenticated deployment, set `ALTRON_CONTROL_URL` to its public HTTPS address and redeploy the root project. The button is optional. Never include a token in the URL. Deploying the root alone does not start the private service or a background worker.
+
+For a production check, confirm that Vercel tracks the intended repository and branch, then check for an HTML response on `/`, `{"ok":true}` on `/healthz` and `"mode":"public"` on `/api/status`. The private profile route should return HTTP 403 on this deployment.
+
+## Python automation project
+
+The following sections describe the original Python tools, which run separately from the public web page.
 
 ## 📁 Project Structure
 

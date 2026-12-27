@@ -1,8 +1,10 @@
 const path = require('path');
 const fs = require('fs');
+const { randomUUID } = require('node:crypto');
+const { uploadDir, ensureDirectory, findFfmpeg } = require('./runtimePaths');
 const { execFile } = require('child_process');
 const ffmpeg = require('fluent-ffmpeg');
-const ffmpegPath = require('ffmpeg-static');
+const ffmpegPath = findFfmpeg();
 
 ffmpeg.setFfmpegPath(ffmpegPath);
 
@@ -15,10 +17,10 @@ function getYtDlpPath() {
 function downloadVideoWithYtDlp(videoUrl, outputDir, { startTime = 0, duration = 0 } = {}) {
   return new Promise((resolve, reject) => {
     const ytDlp = getYtDlpPath();
-    const outTemplate = path.join(outputDir, `yt_${Date.now()}.%(ext)s`);
+    const outTemplate = path.join(ensureDirectory(outputDir), `yt_${randomUUID()}.%(ext)s`);
     const args = [
       '--js-runtimes', `node:${process.execPath}`,
-      '--ffmpeg-location', ffmpegPath,
+      ...(ffmpegPath === 'ffmpeg' ? [] : ['--ffmpeg-location', ffmpegPath]),
       '--no-playlist',
       '-f', 'bestvideo[ext=mp4][height<=720]+bestaudio[ext=m4a]/best[ext=mp4]/best',
       '--merge-output-format', 'mp4',
@@ -46,10 +48,7 @@ function downloadVideoWithYtDlp(videoUrl, outputDir, { startTime = 0, duration =
   });
 }
 
-const EDITED_DIR = path.join(__dirname, 'uploads', 'edited');
-if (!fs.existsSync(EDITED_DIR)) {
-  fs.mkdirSync(EDITED_DIR, { recursive: true });
-}
+const EDITED_DIR = path.join(uploadDir, 'edited');
 
 /**
  * Automatically edits a video for YouTube Shorts / Instagram Reels / Facebook:
@@ -74,8 +73,8 @@ function processVideo({
       return reject(new Error('Input video file not found.'));
     }
 
-    const outName = `edited_${Date.now()}.mp4`;
-    const outputPath = path.join(EDITED_DIR, outName);
+    const outName = `edited_${randomUUID()}.mp4`;
+    const outputPath = path.join(ensureDirectory(EDITED_DIR), outName);
 
     let command = ffmpeg(inputPath);
     const hasCustomAudio = customAudioPath && fs.existsSync(customAudioPath);
